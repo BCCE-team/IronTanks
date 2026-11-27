@@ -145,12 +145,23 @@ def validate_common_resources() -> None:
         return
     lang_data = read_json(lang)
     guide_data = read_json(guide)
-    if len(lang_data) != 87:
-        fail(f'en_us translation key count changed: expected 87, got {len(lang_data)}')
+    tank_ids = {name.lower() for name in BLOCK_SPECS}
+    upgrade_ids = {name.lower() for name in UPGRADE_SPECS}
+    required_names = {'block.irontanks.' + name for name in tank_ids}
+    required_names.update('item.irontanks.' + name for name in upgrade_ids)
+    required_names.update({'irontanks.tooltip.capacity', 'irontanks.tooltip.void_tank',
+                           'irontanks.tooltip.creative_tank'})
+    if not required_names <= lang_data.keys():
+        fail(f'Missing item/block/tooltip translations: {sorted(required_names - lang_data.keys())}')
+    expected_guide_keys = {'irontanks.guide.section.root'} | {
+        f'irontanks.guide.{name}.body' for name in tank_ids
+    }
+    if {key for key in lang_data if key.startswith('irontanks.guide.')} != expected_guide_keys:
+        fail('Expected one Iron Tanks category and one translated document per tank')
     if guide_data.get('format') != 1:
         fail('Guide text pack format must be 1')
-    if len(guide_data.get('pages', {})) != 27:
-        fail(f'Guide page count changed: expected 27, got {len(guide_data.get("pages", {}))}')
+    if set(guide_data.get('pages', {})) != {'irontanks/block/' + name for name in tank_ids}:
+        fail('Legacy guide text pack must mirror the tank-only catalog')
 
     for base in (ROOT / 'source-shared', ROOT / 'source-families', ROOT / 'source-platforms', ROOT / 'version-src'):
         for path in base.rglob('src/main/resources/assets/irontanks/lang/*.json'):
@@ -184,7 +195,7 @@ def validate_target(target: str, props: dict[str, str]) -> None:
     for required in (
         'new RenderTank(context)', 'newTank.balanceTankFluids()', 'FluidAction.SIMULATE',
         'TRANSFER_PER_TICK = 80', 'BUILDCRAFT_TAB.addItemProvider', 'IronTanksGuide.register()',
-        'BuildCraftContent.addon(IronTanks.MODID)', 'GuidePages.item',
+        'BuildCraftContent.addon(IronTanks.MODID)', 'GuidePages.textKey',
     ):
         if required not in java_text:
             fail(f'{target}: missing required port behavior {required!r}')

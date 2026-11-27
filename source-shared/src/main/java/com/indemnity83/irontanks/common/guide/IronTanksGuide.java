@@ -15,54 +15,31 @@ public final class IronTanksGuide {
         "titanium_tank", "tungstensteel_tank", "void_tank", "creative_tank"
     };
 
-    private static final String[] UPGRADES = {
-        "glass_copper_upgrade", "glass_iron_upgrade", "copper_iron_upgrade", "copper_silver_upgrade",
-        "iron_gold_upgrade", "silver_gold_upgrade", "gold_diamond_upgrade", "diamond_obsidian_upgrade",
-        "diamond_emerald_upgrade", "diamond_aluminium_upgrade", "emerald_stainlesssteel_upgrade",
-        "aluminium_stainlesssteel_upgrade", "stainlesssteel_titanium_upgrade", "titanium_tungstensteel_upgrade"
-    };
+    private static boolean registered;
 
     private IronTanksGuide() {
     }
 
-    public static void register() {
+    public static synchronized void register() {
+        if (registered) return;
         ContentRegistrar content = BuildCraftContent.addon(IronTanks.MODID);
         var root = content.id("guide");
-        var tanks = content.id("guide/tanks");
-        var upgrades = content.id("guide/upgrades");
-
         content.guideSection(GuideSection.builder(root, "irontanks.guide.section.root")
             .icon(content.id("iron_tank"))
             .order(300)
             .build());
-        content.guideSection(GuideSection.builder(tanks, "irontanks.guide.section.tanks")
-            .parent(root)
-            .icon(content.id("iron_tank"))
-            .order(0)
-            .build());
-        content.guideSection(GuideSection.builder(upgrades, "irontanks.guide.section.upgrades")
-            .parent(root)
-            .icon(content.id("iron_gold_upgrade"))
-            .order(100)
-            .build());
 
-        registerEntries(content, "guide/tanks", TANKS, true);
-        registerEntries(content, "guide/upgrades", UPGRADES, false);
-    }
-
-    private static void registerEntries(ContentRegistrar content, String sectionPath, String[] names, boolean blocks) {
-        var section = content.id(sectionPath);
-        for (int index = 0; index < names.length; index++) {
-            String name = names[index];
+        for (int index = 0; index < TANKS.length; index++) {
+            String name = TANKS[index];
             var itemId = content.id(name);
-            String titleKey = (blocks ? "block." : "item.") + IronTanks.MODID + "." + name;
-            String guideKey = "irontanks.guide." + name;
-            content.guideEntry(GuideEntry.builder(content.id("guide/" + name), section, titleKey)
+            String titleKey = "block." + IronTanks.MODID + "." + name;
+            // All chapters and upgrade recipes belong to one naturally paginated article.
+            content.guideEntry(GuideEntry.builder(content.id("guide/" + name), root, titleKey)
                 .icon(itemId)
                 .order(index * 10)
-                .page(GuidePages.textKey(guideKey + ".intro"))
-                .page(GuidePages.item(itemId, guideKey + ".details"))
+                .page(GuidePages.textKey("irontanks.guide." + name + ".body"))
                 .build());
         }
+        registered = true;
     }
 }

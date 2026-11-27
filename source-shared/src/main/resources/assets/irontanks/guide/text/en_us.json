@@ -4,192 +4,172 @@
   "pages": {
     "irontanks/block/copper_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 27 buckets (27,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "An early metal storage tier, with 11 more buckets per block than the standard 16-bucket BuildCraft tank.\n\nCapacity: 27 buckets (27,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Copper Tank using a BuildCraft Glass Tank as the input tank.\n\n<recipes_usages stack=\"irontanks:copper_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nGlass to Copper Tank Upgrade: BuildCraft Glass Tank (16 buckets) -> Copper Tank (27 buckets).\n\n<recipes_usages stack=\"irontanks:glass_copper_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nCopper to Iron Tank Upgrade: Copper Tank (27 buckets) -> Iron Tank (32 buckets).\n\n<recipes_usages stack=\"irontanks:copper_iron_upgrade\"/>\n\nCopper to Silver Tank Upgrade: Copper Tank (27 buckets) -> Silver Tank (43 buckets).\n\n<recipes_usages stack=\"irontanks:copper_silver_upgrade\"/>",
+      "Related tanks",
+      "[BuildCraft Glass Tank](buildcraftfactory:block/tank)\n\n[Iron Tank](irontanks:block/iron_tank)\n\n[Silver Tank](irontanks:block/silver_tank)"
     ],
     "irontanks/block/iron_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 32 buckets (32,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A basic iron storage tier. Its two routes from glass or copper give a choice of materials and progression.\n\nCapacity: 32 buckets (32,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it. An Iron Tank below a Copper Tank forms a 59-bucket column when both contain compatible fluid.",
+      "Obtaining and crafting",
+      "Craft a new Iron Tank using a Copper Tank as the input tank.\n\nCraft a new Iron Tank using a BuildCraft Glass Tank as the input tank.\n\nA separate crafting recipe uses an Iron Tank to make a Silver Tank, but there is no Iron to Silver in-place upgrade item.\n\n<recipes_usages stack=\"irontanks:iron_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nGlass to Iron Tank Upgrade: BuildCraft Glass Tank (16 buckets) -> Iron Tank (32 buckets).\n\n<recipes_usages stack=\"irontanks:glass_iron_upgrade\"/>\n\nCopper to Iron Tank Upgrade: Copper Tank (27 buckets) -> Iron Tank (32 buckets).\n\n<recipes_usages stack=\"irontanks:copper_iron_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nIron to Gold Tank Upgrade: Iron Tank (32 buckets) -> Gold Tank (48 buckets).\n\n<recipes_usages stack=\"irontanks:iron_gold_upgrade\"/>",
+      "Related tanks",
+      "[BuildCraft Glass Tank](buildcraftfactory:block/tank)\n\n[Copper Tank](irontanks:block/copper_tank)\n\n[Gold Tank](irontanks:block/gold_tank)\n\n[Silver Tank](irontanks:block/silver_tank)"
     ],
     "irontanks/block/silver_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 43 buckets (43,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A higher-capacity alternative to iron before gold. Silver recipes require a compatible silver ingot supplied by another mod.\n\nCapacity: 43 buckets (43,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Silver Tank using a Copper Tank as the input tank.\n\nCraft a new Silver Tank using a Iron Tank as the input tank.\n\nIron to Silver is available as a crafting recipe only. There is no Iron to Silver in-place upgrade item; the Copper to Silver Tank Upgrade is the supported in-place route.\n\nThe corresponding metal tag must contain an available ingredient in your modpack for the recipe to be usable.\n\n<recipes_usages stack=\"irontanks:silver_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nCopper to Silver Tank Upgrade: Copper Tank (27 buckets) -> Silver Tank (43 buckets).\n\n<recipes_usages stack=\"irontanks:copper_silver_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nSilver to Gold Tank Upgrade: Silver Tank (43 buckets) -> Gold Tank (48 buckets).\n\n<recipes_usages stack=\"irontanks:silver_gold_upgrade\"/>",
+      "Related tanks",
+      "[Copper Tank](irontanks:block/copper_tank)\n\n[Gold Tank](irontanks:block/gold_tank)\n\n[Iron Tank](irontanks:block/iron_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/gold_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 48 buckets (48,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "The next storage tier after iron or silver, and the common route to diamond.\n\nCapacity: 48 buckets (48,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Gold Tank using a Iron Tank as the input tank.\n\nCraft a new Gold Tank using a Silver Tank as the input tank.\n\n<recipes_usages stack=\"irontanks:gold_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nIron to Gold Tank Upgrade: Iron Tank (32 buckets) -> Gold Tank (48 buckets).\n\n<recipes_usages stack=\"irontanks:iron_gold_upgrade\"/>\n\nSilver to Gold Tank Upgrade: Silver Tank (43 buckets) -> Gold Tank (48 buckets).\n\n<recipes_usages stack=\"irontanks:silver_gold_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nGold to Diamond Tank Upgrade: Gold Tank (48 buckets) -> Diamond Tank (64 buckets).\n\n<recipes_usages stack=\"irontanks:gold_diamond_upgrade\"/>",
+      "Related tanks",
+      "[Iron Tank](irontanks:block/iron_tank)\n\n[Silver Tank](irontanks:block/silver_tank)\n\n[Diamond Tank](irontanks:block/diamond_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/diamond_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 64 buckets (64,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A 64-bucket storage tier with three upgrade branches: blast resistance, emerald, or aluminium.\n\nCapacity: 64 buckets (64,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Diamond Tank using a Gold Tank as the input tank.\n\n<recipes_usages stack=\"irontanks:diamond_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nGold to Diamond Tank Upgrade: Gold Tank (48 buckets) -> Diamond Tank (64 buckets).\n\n<recipes_usages stack=\"irontanks:gold_diamond_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nDiamond to Obsidian Tank Upgrade: Diamond Tank (64 buckets) -> Obsidian Tank (64 buckets).\n\n<recipes_usages stack=\"irontanks:diamond_obsidian_upgrade\"/>\n\nDiamond to Emerald Tank Upgrade: Diamond Tank (64 buckets) -> Emerald Tank (96 buckets).\n\n<recipes_usages stack=\"irontanks:diamond_emerald_upgrade\"/>\n\nDiamond to Aluminium Tank Upgrade: Diamond Tank (64 buckets) -> Aluminium Tank (96 buckets).\n\n<recipes_usages stack=\"irontanks:diamond_aluminium_upgrade\"/>",
+      "Related tanks",
+      "[Gold Tank](irontanks:block/gold_tank)\n\n[Obsidian Tank](irontanks:block/obsidian_tank)\n\n[Emerald Tank](irontanks:block/emerald_tank)\n\n[Aluminium Tank](irontanks:block/aluminium_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/obsidian_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 64 buckets (64,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "An alternative to diamond with the same capacity and much greater blast resistance. It uses the same fluid mechanics as ordinary tanks.\n\nCapacity: 64 buckets (64,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Obsidian Tank using a Diamond Tank as the input tank.\n\nChoose obsidian for blast resistance, not for additional fluid capacity. Diamond and obsidian each hold 64 buckets.\n\n<recipes_usages stack=\"irontanks:obsidian_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nDiamond to Obsidian Tank Upgrade: Diamond Tank (64 buckets) -> Obsidian Tank (64 buckets).\n\n<recipes_usages stack=\"irontanks:diamond_obsidian_upgrade\"/>\n\nNo further in-place upgrade exists for this tier.",
+      "Related tanks",
+      "[Diamond Tank](irontanks:block/diamond_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/emerald_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 96 buckets (96,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A 96-bucket storage tier and one route from diamond to stainless steel.\n\nCapacity: 96 buckets (96,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Emerald Tank using a Diamond Tank as the input tank.\n\n<recipes_usages stack=\"irontanks:emerald_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nDiamond to Emerald Tank Upgrade: Diamond Tank (64 buckets) -> Emerald Tank (96 buckets).\n\n<recipes_usages stack=\"irontanks:diamond_emerald_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nEmerald to Stainless Steel Tank Upgrade: Emerald Tank (96 buckets) -> Stainless Steel Tank (128 buckets).\n\n<recipes_usages stack=\"irontanks:emerald_stainlesssteel_upgrade\"/>",
+      "Related tanks",
+      "[Diamond Tank](irontanks:block/diamond_tank)\n\n[Stainless Steel Tank](irontanks:block/stainlesssteel_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/aluminium_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 96 buckets (96,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "An alternative to emerald with the same capacity. Its recipes require a compatible aluminium ingot.\n\nCapacity: 96 buckets (96,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Aluminium Tank using a Diamond Tank as the input tank.\n\nThe corresponding metal tag must contain an available ingredient in your modpack for the recipe to be usable.\n\n<recipes_usages stack=\"irontanks:aluminium_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nDiamond to Aluminium Tank Upgrade: Diamond Tank (64 buckets) -> Aluminium Tank (96 buckets).\n\n<recipes_usages stack=\"irontanks:diamond_aluminium_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nAluminium to Stainless Steel Tank Upgrade: Aluminium Tank (96 buckets) -> Stainless Steel Tank (128 buckets).\n\n<recipes_usages stack=\"irontanks:aluminium_stainlesssteel_upgrade\"/>",
+      "Related tanks",
+      "[Diamond Tank](irontanks:block/diamond_tank)\n\n[Stainless Steel Tank](irontanks:block/stainlesssteel_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/stainlesssteel_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 128 buckets (128,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A 128-bucket tier that can be obtained from emerald or aluminium and leads to titanium. Its recipes require a compatible stainless steel ingot.\n\nCapacity: 128 buckets (128,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Stainless Steel Tank using a Aluminium Tank as the input tank.\n\nCraft a new Stainless Steel Tank using a Emerald Tank as the input tank.\n\nThe corresponding metal tag must contain an available ingredient in your modpack for the recipe to be usable.\n\n<recipes_usages stack=\"irontanks:stainlesssteel_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nEmerald to Stainless Steel Tank Upgrade: Emerald Tank (96 buckets) -> Stainless Steel Tank (128 buckets).\n\n<recipes_usages stack=\"irontanks:emerald_stainlesssteel_upgrade\"/>\n\nAluminium to Stainless Steel Tank Upgrade: Aluminium Tank (96 buckets) -> Stainless Steel Tank (128 buckets).\n\n<recipes_usages stack=\"irontanks:aluminium_stainlesssteel_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nStainless Steel to Titanium Tank Upgrade: Stainless Steel Tank (128 buckets) -> Titanium Tank (256 buckets).\n\n<recipes_usages stack=\"irontanks:stainlesssteel_titanium_upgrade\"/>",
+      "Related tanks",
+      "[Emerald Tank](irontanks:block/emerald_tank)\n\n[Aluminium Tank](irontanks:block/aluminium_tank)\n\n[Titanium Tank](irontanks:block/titanium_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/titanium_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 256 buckets (256,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A 256-bucket storage tier that leads to tungsten steel. Its recipes require a compatible titanium ingot.\n\nCapacity: 256 buckets (256,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Titanium Tank using a Stainless Steel Tank as the input tank.\n\nThe corresponding metal tag must contain an available ingredient in your modpack for the recipe to be usable.\n\n<recipes_usages stack=\"irontanks:titanium_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nStainless Steel to Titanium Tank Upgrade: Stainless Steel Tank (128 buckets) -> Titanium Tank (256 buckets).\n\n<recipes_usages stack=\"irontanks:stainlesssteel_titanium_upgrade\"/>\n\n<chapter name=\"Upgrade from this tank\"/>\n\nTitanium to Tungsten Steel Tank Upgrade: Titanium Tank (256 buckets) -> Tungsten Steel Tank (512 buckets).\n\n<recipes_usages stack=\"irontanks:titanium_tungstensteel_upgrade\"/>",
+      "Related tanks",
+      "[Stainless Steel Tank](irontanks:block/stainlesssteel_tank)\n\n[Tungsten Steel Tank](irontanks:block/tungstensteel_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/tungstensteel_tank": [
       "More room for the fluids that keep industry moving.",
-      "A BuildCraft-compatible tank tier with a capacity of 512 buckets (512,000 mB).",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "The largest ordinary tank tier. Its recipes require a compatible tungsten steel ingot.\n\nCapacity: 512 buckets (512,000 mB) per block.",
+      "Use a matching in-place upgrade to change a placed tank without emptying it.",
       "Operation",
-      "Place compatible tanks directly above or below one another to form a vertical fluid column. BuildCraft pipes and machines access the native tank capability."
+      "Place ordinary Iron Tanks directly above or below one another, or combine them with normal BuildCraft tanks, to form a column. The total capacity is the sum of the compatible tanks. Adjacent tanks on the same level remain separate. Liquids settle toward the bottom and gases toward the top. Different fluids do not mix. Use the usual BuildCraft bucket interactions, fluid pipes, and comparator output. The tank itself does not pump fluid out through a pipe; use a suitable extraction pipe or another machine that drains it.",
+      "Obtaining and crafting",
+      "Craft a new Tungsten Steel Tank using a Titanium Tank as the input tank.\n\nThe corresponding metal tag must contain an available ingredient in your modpack for the recipe to be usable.\n\n<recipes_usages stack=\"irontanks:tungstensteel_tank\"/>",
+      "In-place upgrades",
+      "For a placed tank, hold the matching upgrade item and use it on the source tank. The block is replaced in place, shared block-state properties and the stored fluid are copied, and the new tank balances its column. One upgrade item is consumed on success in survival; creative players keep it. A mismatched source tank is not converted. This is different from crafting a new tank with a tank item in the crafting grid: use an in-place upgrade when preserving the liquid already in a placed block matters.\n\n<chapter name=\"Upgrade into this tank\"/>\n\nTitanium to Tungsten Steel Tank Upgrade: Titanium Tank (256 buckets) -> Tungsten Steel Tank (512 buckets).\n\n<recipes_usages stack=\"irontanks:titanium_tungstensteel_upgrade\"/>\n\nNo further in-place upgrade exists for this tier.",
+      "Related tanks",
+      "[Titanium Tank](irontanks:block/titanium_tank)\n\n[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/void_tank": [
       "More room for the fluids that keep industry moving.",
-      "A compact disposal tank that continuously destroys up to 80 mB of stored fluid per tick.",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A disposal tank, not a storage upgrade. It has an 8-bucket (8,000 mB) buffer and destroys up to 80 mB of its own stored fluid per tick.",
+      "This special tank has no in-place upgrade path and cannot join a tank column.",
       "Operation",
-      "It can join compatible tanks vertically. Fluid reaching this tank is deleted; do not use it for valuable fluids."
+      "Connect a fluid pipe or fill the tank directly. At 20 ticks per second it can destroy at most 1,600 mB per second; a faster input may fill its buffer and back up the pipe. The Void Tank cannot join normal or special tanks into a shared fluid column. It deletes only its own contents, never the contents of an adjacent tank. Keep valuable fluids on a separate line.",
+      "Obtaining and crafting",
+      "Craft from a normal BuildCraft glass tank, glass, black dye and redstone dust.\n\n<recipes_usages stack=\"irontanks:void_tank\"/>",
+      "In-place upgrades",
+      "No in-place upgrade items exist for this tank.",
+      "Related tanks",
+      "[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ],
     "irontanks/block/creative_tank": [
       "More room for the fluids that keep industry moving.",
-      "A creative-only source tank. Once filled with a fluid, drains provide that fluid without reducing the stored amount.",
-      "Use tank upgrades to preserve the stored fluid while changing tiers.",
+      "A creative-only source with a 1-bucket (1,000 mB) buffer. It supplies the configured fluid repeatedly without consuming the stored amount.",
+      "This special tank has no in-place upgrade path and cannot join a tank column.",
       "Operation",
-      "The creative tank intentionally refuses vertical tank connections to prevent ambiguous infinite balancing chains."
-    ],
-    "irontanks/item/glass_copper_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a BuildCraft glass tank into a copper tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/glass_iron_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a BuildCraft glass tank into a iron tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/copper_iron_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a copper tank into a iron tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/copper_silver_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a copper tank into a silver tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/iron_gold_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a iron tank into a gold tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/silver_gold_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a silver tank into a gold tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/gold_diamond_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a gold tank into a diamond tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/diamond_obsidian_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a diamond tank into a obsidian tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/diamond_emerald_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a diamond tank into a emerald tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/diamond_aluminium_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a diamond tank into a aluminium tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/emerald_stainlesssteel_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a emerald tank into a stainless steel tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/aluminium_stainlesssteel_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a aluminium tank into a stainless steel tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/stainlesssteel_titanium_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a stainless steel tank into a titanium tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
-    ],
-    "irontanks/item/titanium_tungstensteel_upgrade": [
-      "Upgrade the container, not the cleanup job.",
-      "Converts a titanium tank into a tungsten steel tank in place.",
-      "Use the upgrade on the matching tank block.",
-      "Fluid preservation",
-      "The block is replaced on the server and its complete fluid stack is copied into the new BuildCraft tank before the upgrade item is consumed."
+      "Fill it with the fluid you want to supply, then use a suitable fluid extraction pipe or a machine that drains it. Repeated drains return fluid without reducing the stored amount. The Creative Tank does not join any vertical tank column. The amount delivered per transfer is still limited by the drain request and the stored buffer; it does not force fluid into adjacent machines. There is no survival crafting recipe or in-place upgrade for this tank.",
+      "Obtaining and crafting",
+      "Obtain the block from the creative inventory or commands.",
+      "In-place upgrades",
+      "No in-place upgrade items exist for this tank.",
+      "Related tanks",
+      "[BuildCraft Glass Tank](buildcraftfactory:block/tank)"
     ]
   }
 }
