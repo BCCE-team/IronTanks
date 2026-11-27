@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+import shutil
 import tempfile
 import unittest
 from zipfile import ZipFile
@@ -64,6 +65,8 @@ class LocalizationTests(unittest.TestCase):
                          '--jar', str(self.jar)])
 
     def test_staging_keeps_canonical_english_and_guide_language_index(self):
+        self.save(self.source / 'irontanks/lang/en_us.json', {'item.irontanks.test': 'Wrong English'})
+        self.save(self.source / 'irontanks/guide/text/en_us.json', {'pages': {}})
         self.assertEqual(self.stage_localizations(), 0)
         self.assertFalse((self.staged / 'assets/irontanks/lang/en_us.json').exists())
         self.assertFalse((self.staged / 'assets/irontanks/guide/text/en_us.json').exists())
@@ -153,15 +156,84 @@ class LocalizationTests(unittest.TestCase):
                                    '--english', str(self.english), '--english-guide', str(self.guide),
                                    '--offline']), 1)
 
+    def test_restage_drops_removed_language_resources(self):
+        self.assertEqual(self.stage_localizations(), 0)
+        for path in ('irontanks/lang/ru_ru.json', 'irontanks/guide/text/ru_ru.json'):
+            (self.source / path).unlink()
+        self.save(self.source / 'irontanks/lang/de_de.json', {'item.irontanks.test': 'Tank'})
+        self.save(self.source / 'irontanks/guide/text/de_de.json',
+                  {'format': 1, 'language': 'de_de', 'pages': {'irontanks/test': ['Test']}})
+        index_path = self.source / 'irontanks/guide/languages.json'
+        index = json.loads(index_path.read_text('utf-8'))
+        del index['languages']['ru_ru']
+        index['languages']['de_de'] = {'name': 'Deutsch', 'fallback': ['en_us']}
+        index['aliases'] = {}
+        self.save(index_path, index)
+        self.assertEqual(self.stage_localizations(), 0)
+        self.assertFalse(any(self.staged.rglob('ru_ru.json')))
+        self.assertEqual(len(list(self.staged.rglob('de_de.json'))), 2)
+
+    @unittest.skipUnless(shutil.which('git'), 'Git is required for checkout integration tests')
+    def test_automatic_checkout_refreshes_pins_and_offline_cache(self):
+        # Real local Git remote; no network or synthetic mock of git commands.
+        repo = self.root / 'remote'
+        shutil.copytree(self.source, repo)
+        loc.git('init', '-q', '-b', 'main', cwd=repo)
+        loc.git('config', 'user.name', 'Localization Test', cwd=repo)
+        loc.git('config', 'user.email', 'localization@example.invalid', cwd=repo)
+        loc.git('add', '.', cwd=repo)
+        loc.git('commit', '-qm', 'initial', cwd=repo)
+        first = loc.git('rev-parse', 'HEAD', cwd=repo)
+        lang = 'irontanks/lang/ru_ru.json'
+        self.save(repo / lang, {'item.irontanks.test': 'Updated'})
+        loc.git('add', '.', cwd=repo)
+        loc.git('commit', '-qm', 'update', cwd=repo)
+        second = loc.git('rev-parse', 'HEAD', cwd=repo)
+        # A discovered sibling exists but may not override a specified ref/remote.
+        mod_root = self.root / 'IronTanks'
+        mod_root.mkdir()
+        cache = self.root / 'cache'
+        args = ['stage', '--root', str(mod_root), '--cache', str(cache),
+                '--output', str(self.staged), '--english', str(self.english),
+                '--english-guide', str(self.guide), '--remote', repo.as_uri()]
+        # Default without explicit overrides finds the sibling, even offline.
+        self.assertEqual(loc.main(args[:-2] + ['--offline']), 0)
+        self.assertFalse(cache.exists())
+        self.assertEqual(loc.main(args + ['--ref', first]), 0)
+        self.assertEqual(loc.git('rev-parse', 'HEAD', cwd=cache), first)
+        self.assertEqual((self.staged / ('assets/' + lang)).read_bytes(), (self.source / lang).read_bytes())
+        self.assertEqual(loc.main(args + ['--ref', 'main']), 0)
+        self.assertEqual(loc.git('rev-parse', 'HEAD', cwd=cache), second)
+        self.assertEqual((self.staged / ('assets/' + lang)).read_bytes(), (repo / lang).read_bytes())
+        self.assertEqual(loc.main(args + ['--ref', 'main', '--offline']), 0)
+        self.assertEqual(loc.main(args + ['--ref', first, '--offline']), 1)
+        self.assertEqual(loc.main(args + ['--ref', second, '--offline']), 0)
+        self.assertEqual(loc.main(args[:-2] + ['--remote', 'https://example.invalid/other.git', '--offline']), 1)
+        # An explicit checkout remains authoritative even if ref/remote are given.
+        self.assertEqual(loc.main(args + ['--source', str(self.source), '--ref', first]), 0)
+        self.assertEqual((self.staged / ('assets/' + lang)).read_bytes(), (self.source / lang).read_bytes())
+
     def test_build_gradle_integration_and_release_separation(self):
-        for path in ('builds/legacy/build.forge.gradle', 'build-logic/neoforge-target.gradle'):
+        for path in ('builds/legacy/build.forge.gradle', 'build-logic/neoforge-target.gradle',
+                     'build-logic/fabric-target.gradle'):
             gradle = (ROOT / path).read_text(encoding='utf-8')
             for required in ('stageIronTanksLocalizations', 'localizationOutput',
-                             'resources.setSrcDirs([localizationOutput.get().asFile,',
-                             'dependsOn stageIronTanksLocalizations', 'DuplicatesStrategy.EXCLUDE'):
+                             "rootProject.tasks.named('stageIronTanksLocalizations')",
+                             'resources.setSrcDirs([stageIronTanksLocalizations,',
+                             'dependsOn stageIronTanksLocalizations', 'DuplicatesStrategy.EXCLUDE',
+                             "filesMatching('assets/irontanks/guide/languages.json')"):
                 self.assertIn(required, gradle)
+            self.assertNotIn('scripts/embed_localizations.py', gradle)
+        shared = (ROOT / 'build-logic/localizations.gradle').read_text(encoding='utf-8')
+        self.assertIn("tasks.register('stageIronTanksLocalizations', Exec)", shared)
+        self.assertIn('outputs.upToDateWhen { false }', shared)
+        self.assertIn('scripts/embed_localizations.py', shared)
+        for generation in ('legacy', 'modern', '26.X'):
+            controller = (ROOT / 'builds' / generation / 'stonecutter.gradle.kts').read_text('utf-8')
+            self.assertIn('apply(from = rootProject.file("../../build-logic/localizations.gradle"))', controller)
         ci = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
         publish = (ROOT / '.github/workflows/publish.yml').read_text(encoding='utf-8')
+        self.assertIn('ref: ${{ needs.validate.outputs.localizations_sha }}', ci)
         self.assertNotIn('Kira-NT/mc-publish', ci)
         self.assertIn('Kira-NT/mc-publish@v3', publish)
         self.assertEqual(publish.count('uses: Kira-NT/mc-publish@v3'), 8)

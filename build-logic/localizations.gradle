@@ -1,0 +1,44 @@
+// Applied once by each independent Stonecutter controller (legacy, modern, 26.X).
+// Every target in that Gradle invocation consumes the same translation snapshot.
+def repositoryRoot = rootProject.file('../..').canonicalFile
+def localizationScript = new File(repositoryRoot, 'scripts/embed_localizations.py')
+def localizationEnglish = new File(repositoryRoot, 'source-shared/src/main/resources/assets/irontanks/lang/en_us.json')
+def localizationEnglishGuide = new File(repositoryRoot, 'source-shared/src/main/resources/assets/irontanks/guide/text/en_us.json')
+def localizationOutput = layout.buildDirectory.dir('generated-resources/irontanks-localizations')
+def localizationCache = layout.buildDirectory.dir('external-localizations/checkout')
+def pythonExecutable = providers.gradleProperty('pythonExecutable')
+        .orElse(providers.environmentVariable('PYTHON'))
+        .getOrElse(System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? 'python' : 'python3')
+def localizationPath = providers.gradleProperty('irontanksLocalizationsDir')
+        .orElse(providers.environmentVariable('IRONTANKS_LOCALIZATIONS_DIR')).getOrNull()
+def localizationRef = providers.gradleProperty('irontanksLocalizationsRef')
+        .orElse(providers.environmentVariable('IRONTANKS_LOCALIZATIONS_REF')).getOrNull()
+def localizationRemote = providers.gradleProperty('irontanksLocalizationsRemote')
+        .orElse(providers.environmentVariable('IRONTANKS_LOCALIZATIONS_REMOTE')).getOrNull()
+def offline = gradle.startParameter.offline
+
+tasks.register('stageIronTanksLocalizations', Exec) {
+    group = 'build setup'
+    description = 'Import Iron Tanks UI and Guide Book translations for every target in this generation'
+    workingDir repositoryRoot
+    environment 'PYTHONDONTWRITEBYTECODE', '1'
+    inputs.files(localizationScript, localizationEnglish, localizationEnglishGuide)
+    inputs.property('localizationPath', localizationPath ?: '(auto)')
+    inputs.property('localizationRef', localizationRef ?: '(auto/main)')
+    inputs.property('localizationRemote', localizationRemote ?: '(auto/default)')
+    inputs.property('offline', offline)
+    outputs.dir(localizationOutput)
+    // External checkouts and branches can change even when no mod source did.
+    outputs.upToDateWhen { false }
+    def args = [pythonExecutable, localizationScript.absolutePath, 'stage',
+            '--root', repositoryRoot.absolutePath,
+            '--english', localizationEnglish.absolutePath,
+            '--english-guide', localizationEnglishGuide.absolutePath,
+            '--cache', localizationCache.get().asFile.absolutePath,
+            '--output', localizationOutput.get().asFile.absolutePath]
+    if (localizationPath?.trim()) args.addAll(['--source', localizationPath.trim()])
+    if (localizationRef?.trim()) args.addAll(['--ref', localizationRef.trim()])
+    if (localizationRemote?.trim()) args.addAll(['--remote', localizationRemote.trim()])
+    if (offline) args.add('--offline')
+    commandLine args
+}

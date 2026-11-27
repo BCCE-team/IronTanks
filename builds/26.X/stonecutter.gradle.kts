@@ -4,6 +4,9 @@ plugins {
     id("dev.kikugie.stonecutter")
 }
 
+// Stage one localization snapshot before any target processes its resources.
+apply(from = rootProject.file("../../build-logic/localizations.gradle"))
+
 val targetConfiguration = Properties().apply {
     rootProject.file("targets.properties").inputStream().use { load(it) }
 }

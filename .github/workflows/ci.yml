@@ -19,9 +19,23 @@ jobs:
     name: Validate source architecture and port invariants
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      localizations_sha: ${{ steps.localizations.outputs.sha }}
     steps:
       - name: Checkout Iron Tanks
         uses: actions/checkout@v4
+
+      - name: Pin the localization revision for every CI target
+        id: localizations
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git ls-remote https://github.com/BCCE-team/Localizations.git refs/heads/main | cut -f1)"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Unable to pin BCCE-team/Localizations main"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -82,7 +96,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: BCCE-team/Localizations
-          ref: main
+          ref: ${{ needs.validate.outputs.localizations_sha }}
           path: build/external/localizations
           persist-credentials: false
 

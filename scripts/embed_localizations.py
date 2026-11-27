@@ -174,6 +174,8 @@ def discover(root: Path) -> Path | None:
         root / 'build/external/localizations',  # CI: checkout pinned to a SHA.
         root.parent / 'Localizations',
         root.parent / 'Localizations-main',
+        root.parent / 'BuildCraft-Localizations',
+        root.parent / 'BuildCraft-Localizations-main',
         root / 'localizations',
     ):
         if (path / 'irontanks/lang').is_dir():
@@ -193,15 +195,36 @@ def source_checkout(args: argparse.Namespace) -> Path:
                 '-PirontanksLocalizationsDir=<path> or IRONTANKS_LOCALIZATIONS_DIR.'
             )
         return path
-    found = discover(args.root)
-    if found is not None:
-        return found
+    # Explicit revision/remote selects the automatic checkout. Never silently
+    # substitute a stale sibling checkout for an explicitly requested commit.
+    if args.ref is None and args.remote is None:
+        found = discover(args.root)
+        if found is not None:
+            return found
 
+    ref = args.ref or 'main'
+    remote = args.remote or REMOTE
     cache = args.cache.resolve()
     if (cache / '.git').exists():
-        if not args.offline:
-            git('fetch', '--quiet', '--no-tags', '--depth=1', 'origin', args.ref, cwd=cache)
+        previous_remote = git('remote', 'get-url', 'origin', cwd=cache)
+        if args.offline:
+            if previous_remote != remote:
+                raise LocalizationError('Offline translation cache belongs to a different Git remote')
+            try:
+                previous_ref = git('config', '--local', '--get', 'irontanks.localizationsRef', cwd=cache)
+            except LocalizationError:
+                previous_ref = None  # Cache created by an older version of this importer.
+            head = git('rev-parse', 'HEAD', cwd=cache)
+            if (previous_ref != ref and head != ref and
+                    not (previous_ref is None and args.ref is None)):
+                raise LocalizationError(f'Offline translation cache does not contain requested ref {ref}')
+        else:
+            # Update the remote only after a successful fetch/checkout, so a failed
+            # fetch cannot mislabel the previous offline snapshot.
+            git('fetch', '--quiet', '--no-tags', '--depth=1', remote, ref, cwd=cache)
             git('checkout', '--quiet', '--detach', '--force', 'FETCH_HEAD', cwd=cache)
+            git('remote', 'set-url', 'origin', remote, cwd=cache)
+            git('config', '--local', 'irontanks.localizationsRef', ref, cwd=cache)
         return cache
     if cache.exists():
         raise LocalizationError(f'Localization cache exists but is not a Git checkout: {cache}')
@@ -215,9 +238,10 @@ def source_checkout(args: argparse.Namespace) -> Path:
     with tempfile.TemporaryDirectory(prefix='irontanks-localizations-', dir=cache.parent) as temp:
         checkout = Path(temp) / 'checkout'
         git('init', '--quiet', str(checkout))
-        git('remote', 'add', 'origin', args.remote, cwd=checkout)
-        git('fetch', '--quiet', '--no-tags', '--depth=1', 'origin', args.ref, cwd=checkout)
+        git('remote', 'add', 'origin', remote, cwd=checkout)
+        git('fetch', '--quiet', '--no-tags', '--depth=1', 'origin', ref, cwd=checkout)
         git('checkout', '--quiet', '--detach', '--force', 'FETCH_HEAD', cwd=checkout)
+        git('config', '--local', 'irontanks.localizationsRef', ref, cwd=checkout)
         shutil.move(str(checkout), cache)
     return cache
 
@@ -287,8 +311,8 @@ def main(argv: list[str] | None = None) -> int:
     stage_parser.add_argument('--english', type=Path, required=True)
     stage_parser.add_argument('--english-guide', type=Path, required=True)
     stage_parser.add_argument('--source', default=None)
-    stage_parser.add_argument('--ref', default='main')
-    stage_parser.add_argument('--remote', default=REMOTE)
+    stage_parser.add_argument('--ref', help='explicit Git ref for automatic checkout (default: main)')
+    stage_parser.add_argument('--remote', help='explicit Git remote for automatic checkout')
     stage_parser.add_argument('--offline', action='store_true')
     verify_parser = commands.add_parser('verify-jar', help='check localization packaging against checkout')
     verify_parser.add_argument('--source', type=Path, required=True)
