@@ -93,7 +93,10 @@ loaded only when the corresponding conventional item tags are available;
 `aluminum`/`aluminium`, `stainlesssteel`/`stainless_steel`, and
 `tungstensteel`/`tungsten_steel` alternatives are supported. Standard `steel` and
 `tungsten` ingots are also accepted in the corresponding recipes on all loaders. This prevents
-missing-material recipe registry crashes on minimal Fabric installations.
+missing-material recipe registry crashes on minimal Fabric and NeoForge 26.X installations.
+NeoForge 26.X uses its own native `neoforge:conditions` and compatibility tags in
+`source-platforms/neoforge`; conditional recipes load only when the required optional
+materials are actually present. Earlier NeoForge targets retain their existing recipe overlays.
 Fabric recipe overrides and compatibility tags are shared in `source-platforms/fabric`; the original alloy tags remain valid.
 
 The produced addon JAR is copied into `build/libs/26.X/<mod-version>/` in the Iron Tanks repository root. To run the game/server, install the matching BCCE Fabric JAR and its runtime dependencies (Fabric API and Team Reborn Energy).
@@ -242,7 +245,7 @@ disconnect, resource/model error, failed bucket/world probe, fluid loss,
 duplication, substitution or unsuccessful save/restart.
 
 To run a single target locally on Linux (with the corresponding game/Gradle JDKs,
-Xvfb, xdotool and Mesa drivers; 26.3+ also needs `mesa-vulkan-drivers` and
+Xvfb, xdotool, xwininfo (`x11-utils`), `flite1-dev` and Mesa drivers; 26.3+ also needs `mesa-vulkan-drivers` and
 `vulkan-tools`):
 
 ```bash
@@ -254,7 +257,9 @@ python -m unittest discover -s scripts/tests -p test_it16_world_join.py -v
 Only `run/it16/<generation>/<target>/` is reset by the harness. Ordinary
 `run/<generation>/<target>/` developer worlds are not touched. Each invocation
 writes per-session logs, RCON probe evidence and `result.json`; CI retains the
-same diagnostics on failure. The runtime matrix is generated from the existing
+same diagnostics on failure, including the private X11 window tree. The 1.19.2 Forge
+client uses a separate seeded Gradle home to avoid sharing mutable mapped Minecraft
+JARs with the running dedicated server. The runtime matrix is generated from the existing
 Stonecutter configuration, so new supported targets automatically receive IT16.
 IT16 does not add optional JEI/Jade or other third-party mods; it verifies the
 required BuildCraft + Iron Tanks runtime rather than BCCE's full modpack profile.

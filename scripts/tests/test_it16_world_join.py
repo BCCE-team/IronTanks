@@ -1,7 +1,6 @@
 """Regression tests for the real-client IT16 orchestrator (no game downloads)."""
 from __future__ import annotations
 
-import gzip
 import importlib.util
 from pathlib import Path
 import socket
@@ -89,11 +88,35 @@ class DirectoryTests(unittest.TestCase):
     def test_26_2_fallback_only_writes_a_real_local_server_entry(self):
         with tempfile.TemporaryDirectory() as tmp:
             _, client = it16.prepare_directories(Path(tmp) / 'it16', '26.2-neoforge', 35588, 35589, 'secret')
-            data = gzip.decompress((client / 'servers.dat').read_bytes())
+            data = (client / 'servers.dat').read_bytes()
             self.assertTrue(data.startswith(b'\x0a\x00\x00\x09'))
             self.assertIn(b'127.0.0.1:35588', data)
             self.assertIn(b'Iron Tanks IT16', data)
             self.assertIn('showLoadWarnings = false', (client / 'config/neoforge-client.toml').read_text())
+
+    def test_legacy_client_cache_is_seeded_without_sharing_mutable_jars(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / 'gradle'
+            generated = home / 'caches/forge_gradle/minecraft_user_repo/mapped.jar'
+            generated.parent.mkdir(parents=True)
+            generated.write_bytes(b'original mapped jar')
+            lock = generated.parent / 'cache.lock'
+            lock.write_bytes(b'lock')
+            base = root / 'it16'
+            base.mkdir()
+            env = {'GRADLE_USER_HOME': str(home), 'DISPLAY': ':9'}
+            normal = it16.client_environment('1.20.1-forge', env, base)
+            self.assertEqual(normal, env)
+            self.assertFalse((base / '.client-gradle-home').exists())
+            client = it16.client_environment('1.19.2-forge', env, base)
+            self.assertNotEqual(client['GRADLE_USER_HOME'], env['GRADLE_USER_HOME'])
+            self.assertEqual(client['DISPLAY'], ':9')
+            clone = Path(client['GRADLE_USER_HOME']) / generated.relative_to(home)
+            self.assertEqual(clone.read_bytes(), generated.read_bytes())
+            self.assertFalse((clone.parent / 'cache.lock').exists())
+            clone.write_bytes(b'client regenerated jar')
+            self.assertEqual(generated.read_bytes(), b'original mapped jar')
 
     def test_archiving_removes_stale_join_markers(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -134,8 +157,11 @@ class ProtocolTests(unittest.TestCase):
 
     def test_execute_never_accepts_arbitrary_or_inconsistent_reply(self):
         self.assertTrue(it16.execute_passed('Test passed, count: 1'))
+        self.assertTrue(it16.execute_passed('Test passed. Count: 1\n'))
+        self.assertTrue(it16.execute_passed('Test passed.'))
+        self.assertFalse(it16.execute_passed('Test failed.'))
         self.assertFalse(it16.execute_passed('Test failed'))
-        for invalid in ('', 'Test passed, count: 0', 'Test failed, count: 1', 'server says passed'):
+        for invalid in ('', 'Test passed, count: 0', 'Test failed, count: 1', 'Test passed. Count: 0', 'Test failed. Count: 1', 'server says passed'):
             with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
                 it16.execute_passed(invalid)
 
@@ -152,6 +178,44 @@ class ProtocolTests(unittest.TestCase):
         for invalid in ('', '[1d, 2d]', '[NaN, 0d, 0d]', '[1d, 2d, hello]'):
             with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
                 it16.parse_position(invalid)
+
+
+class ClientWindowTests(unittest.TestCase):
+    @staticmethod
+    def reply(stdout, returncode=0, stderr=''):
+        return Mock(stdout=stdout, returncode=returncode, stderr=stderr)
+
+    @staticmethod
+    def details(width, height, state='IsViewable', kind='InputOutput'):
+        return f'  Width: {width}\n  Height: {height}\n  Class: {kind}\n  Map State: {state}\n'
+
+    def test_title_independent_window_selection(self):
+        tree = self.reply('  Root window id: 0x50d\n     3 children:\n'
+                          '     0x200001 (has no name): () 1x1+0+0\n'
+                          '     0x200002 "BuildCraft": () 854x480+0+0\n'
+                          '     0x200003 "Minecraft helper": () 1280x720+0+0\n')
+        with patch.object(it16.subprocess, 'run', side_effect=[tree,
+                self.reply(self.details(1, 1)), self.reply(self.details(854, 480)),
+                self.reply(self.details(1280, 720, 'IsUnMapped'))]) as run:
+            self.assertEqual(it16.find_client_window({'DISPLAY': ':9'}), '0x200002')
+            self.assertEqual(run.call_args_list[0].args[0], ['xwininfo', '-root', '-children'])
+
+    def test_unnamed_visible_window_can_be_focused(self):
+        with patch.object(it16.subprocess, 'run', side_effect=[
+                self.reply('     0x1234 (has no name): () 854x480+0+0\n'),
+                self.reply(self.details(854, 480)), self.reply('')]) as run:
+            self.assertTrue(it16.focus_client({'DISPLAY': ':7'}))
+            self.assertEqual(run.call_args.args[0], ['xdotool', 'windowfocus', '--sync', '0x1234'])
+
+    def test_no_window_and_ambiguous_window_fail_closed(self):
+        with patch.object(it16.subprocess, 'run', return_value=self.reply('0 children.\n')):
+            self.assertIsNone(it16.find_client_window({}))
+        with patch.object(it16.subprocess, 'run', side_effect=[
+                self.reply('     0x10 "A"\n     0x11 "B"\n'),
+                self.reply(self.details(854, 480)), self.reply(self.details(854, 480))]):
+            with self.assertRaisesRegex(RuntimeError, 'Expected one visible game window'):
+                it16.find_client_window({})
+
 
 
 class FakeWorld:

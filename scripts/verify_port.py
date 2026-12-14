@@ -11,6 +11,7 @@ from pathlib import Path
 from source_layout import ROOT, load_properties, materialize_target, target_ids, target_layout
 
 from fabric_port_resources import load_resource_maps, validate_recipe_map
+from neoforge_recipe_resources import validate_neoforge_recipes
 
 ERRORS: list[str] = []
 
@@ -86,6 +87,12 @@ def validate_recipe_tags(target: str, resources: Path) -> None:
         try:
             recipes, tags = load_resource_maps(resources, mc)
             validate_recipe_map(recipes, tags, mc)
+        except (ValueError, KeyError) as exc:
+            fail(f'{target}: {exc}')
+        return
+    if target.startswith('26.') and target.endswith('-neoforge'):
+        try:
+            validate_neoforge_recipes(resources, target.rsplit('-', 1)[0])
         except (ValueError, KeyError) as exc:
             fail(f'{target}: {exc}')
         return
@@ -289,8 +296,15 @@ def validate_target(target: str, props: dict[str, str]) -> None:
             fail(f'{target}: client item definitions do not cover all item models')
         for recipe in (resources / 'data/irontanks/recipe').glob('*.json'):
             recipe_data = read_json(recipe)
-            encoded = json.dumps(recipe_data)
-            if '"item":' in encoded or '"tag":' in encoded:
+            # NeoForge loading conditions legitimately use a "tag" field;
+            # only the actual shaped-crafting ingredients use the string codec.
+            def valid_string_ingredient(ingredient):
+                if isinstance(ingredient, str):
+                    return True
+                # 1.21.11 NeoForge still accepts arrays of string alternatives.
+                return (target == '1.21.11-neoforge' and isinstance(ingredient, list)
+                        and bool(ingredient) and all(isinstance(v, str) for v in ingredient))
+            if any(not valid_string_ingredient(ingredient) for ingredient in recipe_data.get('key', {}).values()):
                 fail(f'{target}: legacy ingredient object remains in {recipe.relative_to(output)}')
 
     loader = target.rsplit('-', 1)[1]

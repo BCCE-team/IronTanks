@@ -218,7 +218,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y xvfb xdotool libgl1-mesa-dri libglx-mesa0
+          sudo apt-get install -y xvfb xdotool x11-utils libgl1-mesa-dri libglx-mesa0 flite1-dev
           case "$STONECUTTER_TARGET" in
             26.3-*|26.4-*) sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-tools ;;
           esac

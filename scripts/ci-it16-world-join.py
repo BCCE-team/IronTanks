@@ -8,7 +8,6 @@ world probes. Linux/Xvfb is required; normal developer run directories are untou
 from __future__ import annotations
 
 import argparse
-import gzip
 import json
 import math
 import os
@@ -156,7 +155,7 @@ def online_players(reply: str) -> set[str]:
 
 
 def execute_passed(reply: str) -> bool:
-    match = re.fullmatch(r"Test (passed|failed)(?:, count: (\d+))?", reply.strip(), re.I)
+    match = re.fullmatch(r"Test (passed|failed)(?:(?:,|\.) count: (\d+))?\.?", reply.strip(), re.I)
     if not match:
         raise RuntimeError(f"Unexpected /execute reply: {reply!r}")
     passed = match[1].lower() == "passed"
@@ -318,17 +317,45 @@ def client_input(env: dict[str, str], *args: str) -> str:
                           text=True, timeout=15).stdout
 
 
+def find_client_window(env: dict[str, str]) -> str | None:
+    """Find the game window on our private X server, without assuming WM_NAME.
+
+    GLFW/SDL and modded clients can change the title or publish only one of
+    the two X11 title properties. Xvfb has no window manager; its immediate
+    root children are the actual top-level windows. Ignore hidden helper
+    windows and tiny cursor surfaces. Ambiguity is a failure, never a click
+    on an arbitrary window.
+    """
+    def info(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["xwininfo", *args], env=env, capture_output=True,
+                              text=True, timeout=10)
+
+    tree = info("-root", "-children")
+    if tree.returncode != 0:
+        raise RuntimeError(f"Cannot inspect private X display: {tree.stderr.strip()}")
+    candidates = []
+    for window in re.findall(r"^\s+(0x[0-9a-fA-F]+)\s+", tree.stdout, re.M):
+        details = info("-id", window)
+        # A splash/helper window can disappear between enumeration and lookup.
+        if details.returncode != 0:
+            if "Bad Drawable" in details.stderr or "BadWindow" in details.stderr or "No such window" in details.stderr:
+                continue
+            raise RuntimeError(f"Cannot inspect X window {window}: {details.stderr.strip()}")
+        data = details.stdout
+        geometry = dict(re.findall(r"^\s*(Width|Height):\s*(\d+)\s*$", data, re.M))
+        if ("Map State: IsViewable" in data and "Class: InputOutput" in data
+                and int(geometry.get("Width", 0)) >= 320 and int(geometry.get("Height", 0)) >= 240):
+            candidates.append(window)
+    if len(candidates) > 1:
+        raise RuntimeError(f"Expected one visible game window on private display, got {candidates}")
+    return candidates[0] if candidates else None
+
+
 def focus_client(env: dict[str, str]) -> bool:
-    found = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Minecraft"], env=env,
-                           capture_output=True, text=True, timeout=10)
-    if found.returncode not in (0, 1):
-        raise RuntimeError(f"Minecraft window search failed: {found.stderr.strip()}")
-    windows = [v for v in found.stdout.splitlines() if v.isdecimal()]
-    if not windows:
+    window = find_client_window(env)
+    if window is None:
         return False
-    if len(windows) != 1:
-        raise RuntimeError(f"Expected one real Minecraft window, got {windows}")
-    client_input(env, "windowfocus", "--sync", windows[0])
+    client_input(env, "windowfocus", "--sync", window)
     return True
 
 
@@ -357,7 +384,7 @@ def fill_tanks_with_oil(rcon, origin: tuple[int, int, int], env: dict[str, str],
     fixture_list = fixtures(origin)
     expected = {position: EMPTY_TANK for position, _, _ in fixture_list}
     verify_oil(rcon, expected)
-    wait_until("visible Minecraft window", lambda: focus_client(env), processes, 30, check)
+    wait_until("visible Minecraft window", lambda: focus_client(env), processes, 60, check)
     rcon(f"gamemode survival {PLAYER}")
     if not execute_passed(rcon(f"execute if entity @a[name={PLAYER},gamemode=survival]")):
         raise RuntimeError("The bucket probe requires survival mode")
@@ -437,7 +464,7 @@ def save_world(rcon, directory: Path) -> Path:
 
 
 def write_server_list(directory: Path, address: str) -> None:
-    # Vanilla compressed NBT; used only when 26.2's Quick Play stalls at title.
+    # ServerList uses uncompressed NBT; gzip magic 0x1f is not a tag type.
     def string(value: str) -> bytes:
         encoded = value.encode("utf-8")
         return struct.pack(">H", len(encoded)) + encoded
@@ -445,7 +472,7 @@ def write_server_list(directory: Path, address: str) -> None:
         return b"\x08" + string(name) + string(value)
     item = named("name", "Iron Tanks IT16") + named("ip", address) + b"\x01" + string("hidden") + b"\x00\x00"
     data = b"\x0a\x00\x00\x09" + string("servers") + b"\x0a" + struct.pack(">i", 1) + item + b"\x00"
-    (directory / "servers.dat").write_bytes(gzip.compress(data, mtime=0))
+    (directory / "servers.dat").write_bytes(data)
 
 
 def prepare_directories(base: Path, target: str, port: int, rcon_port: int, password: str) -> tuple[Path, Path]:
@@ -476,6 +503,36 @@ def prepare_directories(base: Path, target: str, port: int, rcon_port: int, pass
         f"rcon.port={rcon_port}", f"rcon.password={password}", "motd=Iron Tanks IT16",
     )) + "\n", encoding="utf-8")
     return server, client
+
+
+def client_environment(target: str, env: dict[str, str], base: Path) -> dict[str, str]:
+    """Keep legacy Forge's mapped client jars independent of the live server.
+
+    ForgeGradle's cache contains generated Minecraft jars outside Gradle's
+    usual immutable dependency cache. A second userdev launch can regenerate
+    them while another JVM is loading classes. In 1.19.2 IT16 the second
+    client failed in vanilla SoundBuffer/CrashReportCategory class loading.
+    Seed a separate client home before starting either JVM, rather than
+    ignoring class-loading errors or treating a retry as success.
+    """
+    client_env = env.copy()
+    if target != "1.19.2-forge":
+        return client_env
+    home = Path(env.get("GRADLE_USER_HOME") or Path.home() / ".gradle").resolve()
+    private = base / ".client-gradle-home"
+    private.mkdir()
+    for name in ("caches", "wrapper", "init.d"):
+        source = home / name
+        if source.is_dir():
+            shutil.copytree(source, private / name,
+                            ignore=shutil.ignore_patterns("*.lock", "*.lck"),
+                            ignore_dangling_symlinks=True)
+    properties = home / "gradle.properties"
+    if properties.is_file():
+        shutil.copy2(properties, private / properties.name)
+    client_env["GRADLE_USER_HOME"] = str(private.resolve())
+    print("IT16: isolated 1.19.2 Forge client Gradle cache from dedicated server", flush=True)
+    return client_env
 
 
 def start_process(command: list[str], log: Path, cwd: Path, env: dict[str, str], **kwargs) -> subprocess.Popen:
@@ -570,12 +627,9 @@ def ui_join(env: dict[str, str], *, retry: bool) -> bool:
     def xdo(*args: str) -> str:
         return subprocess.run(["xdotool", *args], env=env, check=True, capture_output=True,
                               text=True, timeout=15).stdout
-    found = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Minecraft"], env=env,
-                           capture_output=True, text=True, timeout=10)
-    windows = [v for v in found.stdout.splitlines() if v.isdecimal()]
-    if len(windows) != 1:
+    window = find_client_window(env)
+    if window is None:
         return False
-    window = windows[0]
     geometry = dict(re.findall(r"^(WIDTH|HEIGHT)=(\d+)$", xdo("getwindowgeometry", "--shell", window), re.M))
     width, height = int(geometry["WIDTH"]), int(geometry["HEIGHT"])
     if width < 320 or height < 240:
@@ -620,8 +674,8 @@ def main(argv=None) -> int:
         parser.error("Server and RCON ports must be distinct and in 1024..65535")
     if min(args.startup_timeout, args.join_timeout, args.stable_seconds) < 1:
         parser.error("Timeouts and stability duration must be positive")
-    if sys.platform != "linux" or not shutil.which("Xvfb") or not shutil.which("xdotool"):
-        parser.error("IT16 requires Linux, Xvfb and xdotool")
+    if sys.platform != "linux" or not all(shutil.which(tool) for tool in ("Xvfb", "xdotool", "xwininfo")):
+        parser.error("IT16 requires Linux, Xvfb, xdotool and xwininfo")
 
     generation = target_layout(args.target).generation
     launch = ROOT / "builds" / generation
@@ -648,6 +702,7 @@ def main(argv=None) -> int:
                 probe.bind(("127.0.0.1", port))
         display = start_display(base, env)
         prepare_graphics(args.target, env, base)
+        client_env = client_environment(args.target, env, base)
         for attempt in (1, 2):
             server_launch = base / f"server-{attempt}-gradle.log"
             client_launch = base / f"client-{attempt}-gradle.log"
@@ -670,7 +725,7 @@ def main(argv=None) -> int:
                        [server, display], args.startup_timeout, check)
             if attempt == 2:
                 result["server_restarts"] = 1
-            client = start_process([*flags, f":{args.target}:runClient"], client_launch, launch, env)
+            client = start_process([*flags, f":{args.target}:runClient"], client_launch, launch, client_env)
             last_ui = time.monotonic()
             ui_attempts = 0
             def joined() -> bool:
@@ -748,6 +803,13 @@ def main(argv=None) -> int:
         return 0
     except Exception as exc:
         result["error"] = str(exc)
+        if display is not None and display.poll() is None:
+            try:
+                windows = subprocess.run(["xwininfo", "-root", "-tree"], env=env,
+                                         capture_output=True, text=True, timeout=10)
+                (base / "x11-windows.log").write_text(windows.stdout + windows.stderr, encoding="utf-8")
+            except (OSError, subprocess.TimeoutExpired):
+                pass
         print(f"FAIL IT16: {exc}", file=sys.stderr, flush=True)
         for log in active_logs:
             print(f"--- {log} (last 80 lines) ---", file=sys.stderr)

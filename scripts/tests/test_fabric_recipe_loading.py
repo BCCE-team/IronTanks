@@ -17,6 +17,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from source_layout import load_properties, materialize_target, target_ids, target_layout
+from neoforge_recipe_resources import validate_neoforge_recipes, neoforge_to_fabric
 
 RECIPE_REL = Path('src/main/resources/data/irontanks/recipe')
 TAG_REL = Path('src/main/resources/data/irontanks/tags/item/compat')
@@ -72,7 +73,7 @@ class FabricRecipeLoading(unittest.TestCase):
         }
         cls.original_recipes = {
             f.stem: loads(f) for f in
-            (cls.neoforge_root / RECIPE_REL).glob('*.json')
+            (ROOT / 'source-families/26.X' / RECIPE_REL).glob('*.json')
         }
         cls.tags = {
             f.relative_to(cls.fabric_root / TAG_REL).with_suffix('').as_posix(): loads(f)
@@ -189,9 +190,19 @@ class FabricRecipeLoading(unittest.TestCase):
                 for path in candidates:
                     with self.subTest(target=target, recipe=name, path=str(path)):
                         choices = loads(path)['key'][key]
-                        actual = {v['tag'] if isinstance(v, dict) else v.removeprefix('#')
-                                  for v in choices}
-                        self.assertEqual(len(choices), len(materials))
+                        if isinstance(choices, str):
+                            self.assertTrue(choices.startswith('#irontanks:compat/ingots/'))
+                            tag = choices.removeprefix('#irontanks:compat/')
+                            definition = layout.resolve(TAG_REL / f'{tag}.json')
+                            self.assertIsNotNone(definition)
+                            entries = loads(definition)['values']
+                            self.assertTrue(all(v.get('required') is False for v in entries))
+                            actual = {v['id'].removeprefix('#') for v in entries}
+                            self.assertEqual(len(entries), len(materials))
+                        else:
+                            actual = {v['tag'] if isinstance(v, dict) else v.removeprefix('#')
+                                      for v in choices}
+                            self.assertEqual(len(choices), len(materials))
                         self.assertEqual(actual, {f'{namespace}:ingots/{m}' for m in materials})
 
     def test_fabric_alloy_substitutions_and_upgrade_requirements(self):
@@ -221,16 +232,49 @@ class FabricRecipeLoading(unittest.TestCase):
                 self.assertTrue(enabled(self.recipes[name], accepted))
                 self.assertFalse(enabled(self.recipes[name], rejected))
 
-    def test_existing_neoforge_recipes_remain_unchanged(self):
-        family = ROOT / 'source-families/26.X/src/main/resources/data/irontanks/recipe'
-        for name, data in self.original_recipes.items():
+    def test_neoforge_recipes_preserve_the_same_inputs_and_conditions(self):
+        resources = self.neoforge_root / 'src/main/resources'
+        recipes, tags = validate_neoforge_recipes(resources, self.minecraft)
+        self.assertEqual(recipes.keys(), self.recipes.keys())
+        self.assertEqual(tags, self.tags)
+        for name, recipe in recipes.items():
             with self.subTest(recipe=name):
-                self.assertEqual(data, loads(family / f'{name}.json'))
-                self.assertNotIn('fabric:load_conditions', data)
+                self.assertEqual(neoforge_to_fabric(recipe), self.recipes[name])
+                self.assertEqual(recipe['pattern'], self.original_recipes[name]['pattern'])
+                self.assertEqual(recipe['result'], self.original_recipes[name]['result'])
+                self.assertNotIn('fabric:load_conditions', recipe)
 
 
 class Fabric264RecipeLoading(FabricRecipeLoading):
     minecraft = '26.4'
+
+
+class NeoForge26XRecipeLoading(unittest.TestCase):
+    def test_all_26x_targets_use_strict_codec_and_optional_material_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for mc in ('26.1.2', '26.2', '26.3', '26.4'):
+                with self.subTest(minecraft=mc):
+                    root = materialize_target(mc + '-neoforge', Path(tmp) / mc)
+                    validate_neoforge_recipes(root / 'src/main/resources', mc)
+
+    def test_invalid_loader_conditions_and_unguarded_recipe_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = materialize_target('26.3-neoforge', Path(tmp) / 'neo') / 'src/main/resources'
+            path = root / 'data/irontanks/recipe/copper_silver_tank.json'
+            recipe = loads(path)
+            conditions = recipe.pop('neoforge:conditions')
+            path.write_text(json.dumps(recipe), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'Guard mismatch'):
+                validate_neoforge_recipes(root, '26.3')
+            recipe['neoforge:conditions'] = [{'type': 'neoforge:unknown'}]
+            path.write_text(json.dumps(recipe), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'Unsupported NeoForge condition'):
+                validate_neoforge_recipes(root, '26.3')
+            recipe['neoforge:conditions'] = conditions
+            recipe['key']['g'] = ['#c:glass_blocks', '#c:glass_blocks/colorless']
+            path.write_text(json.dumps(recipe), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'Incorrect recipe ingredient codec'):
+                validate_neoforge_recipes(root, '26.3')
 
 
 if __name__ == '__main__':
