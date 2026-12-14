@@ -79,7 +79,7 @@ jobs:
           legacy="$(sed -n 's/^targets=//p' builds/legacy/targets.properties)"
           modern="$(sed -n 's/^targets=//p' builds/modern/targets.properties)"
           nextgen="$(sed -n 's/^targets=//p' builds/26.X/targets.properties)"
-          if [[ "$legacy" != '1.19.2-forge,1.20.1-forge' || "$modern" != '1.21.1-neoforge,1.21.11-neoforge' || "$nextgen" != '26.1.2-neoforge,26.2-neoforge,26.3-neoforge,26.3-fabric' ]]; then
+          if [[ "$legacy" != '1.19.2-forge,1.20.1-forge' || "$modern" != '1.21.1-neoforge,1.21.11-neoforge' || "$nextgen" != '26.1.2-neoforge,26.2-neoforge,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric' ]]; then
             echo '::error::Update publish.yml to match the build target matrix'
             exit 1
           fi
@@ -119,7 +119,7 @@ jobs:
             targets: '1.21.1-neoforge,1.21.11-neoforge'
           - generation: 26.X
             java: '25'
-            targets: '26.1.2-neoforge,26.2-neoforge,26.3-neoforge,26.3-fabric'
+            targets: '26.1.2-neoforge,26.2-neoforge,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric'
     steps:
       - name: Checkout tagged Iron Tanks sources
         uses: actions/checkout@v4
@@ -180,8 +180,8 @@ jobs:
               --english source-shared/src/main/resources/assets/irontanks/lang/en_us.json \
               --english-guide source-shared/src/main/resources/assets/irontanks/guide/text/en_us.json \
               --jar "$jar"
-            if [[ "$target" == '26.3-fabric' ]]; then
-              python scripts/verify_fabric_release_jar.py --jar "$jar" --version "$TAG"
+            if [[ "$loader" == 'fabric' ]]; then
+              python scripts/verify_fabric_release_jar.py --jar "$jar" --version "$TAG" --minecraft "$minecraft"
             fi
             cp "$jar" "release/$GENERATION/"
           done
@@ -432,6 +432,68 @@ jobs:
           version-type: release
           loaders: fabric
           game-versions: 26.3
+          game-version-filter: none
+          environment: client | server
+
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-changelog: ${{ github.event.release.body }}
+          modrinth-dependencies: |
+            z3Aj5eOl(required)
+            fabric-api(required)
+
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-changelog: ${{ github.event.release.body }}
+          curseforge-dependencies: |
+            1592400(required)
+            306612(required)
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.event.release.tag_name }}
+          github-changelog: ''
+
+      - name: Wait 1 minute before 26.4
+        run: sleep "$PUBLISH_DELAY_SECONDS"
+
+      - name: Publish 26.4 NeoForge
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.4+neoforge.jar
+          name: ${{ github.event.release.tag_name }}+26.4+neoforge
+          version: ${{ github.event.release.tag_name }}+26.4+neoforge
+          version-type: release
+          loaders: neoforge
+          game-versions: 26.4
+          game-version-filter: none
+          environment: client | server
+
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-changelog: ${{ github.event.release.body }}
+          modrinth-dependencies: ${{ env.MODRINTH_DEPENDENCIES }}
+
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-changelog: ${{ github.event.release.body }}
+          curseforge-dependencies: ${{ env.CURSEFORGE_DEPENDENCIES }}
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.event.release.tag_name }}
+          github-changelog: ''
+
+      - name: Wait 1 minute before 26.4 Fabric
+        run: sleep "$PUBLISH_DELAY_SECONDS"
+
+      - name: Publish 26.4 Fabric
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.4+fabric.jar
+          name: ${{ github.event.release.tag_name }}+26.4+fabric
+          version: ${{ github.event.release.tag_name }}+26.4+fabric
+          version-type: release
+          loaders: fabric
+          game-versions: 26.4
           game-version-filter: none
           environment: client | server
 

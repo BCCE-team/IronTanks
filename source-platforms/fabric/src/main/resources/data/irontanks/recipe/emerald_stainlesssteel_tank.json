@@ -8,7 +8,7 @@
   "key": {
     "m": "#irontanks:compat/ingots/stainless_steel",
     "g": "#irontanks:compat/glass_blocks",
-    "t": "irontanks:aluminium_tank"
+    "t": "irontanks:emerald_tank"
   },
   "result": {
     "id": "irontanks:stainlesssteel_tank"
@@ -29,6 +29,13 @@
           "registry": "minecraft:item",
           "values": [
             "c:ingots/stainlesssteel"
+          ]
+        },
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/steel"
           ]
         }
       ]

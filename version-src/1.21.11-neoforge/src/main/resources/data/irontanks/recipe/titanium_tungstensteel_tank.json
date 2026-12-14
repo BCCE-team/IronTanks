@@ -8,7 +8,8 @@
   "key": {
     "m": [
       "#c:ingots/tungsten_steel",
-      "#c:ingots/tungstensteel"
+      "#c:ingots/tungstensteel",
+      "#c:ingots/tungsten"
     ],
     "g": [
       "#c:glass_blocks/colorless",

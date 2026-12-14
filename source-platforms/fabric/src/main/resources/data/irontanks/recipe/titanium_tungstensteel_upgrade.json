@@ -6,31 +6,19 @@
     "tgt"
   ],
   "key": {
-    "s": "#irontanks:compat/ingots/aluminium",
-    "t": "#irontanks:compat/ingots/stainless_steel",
+    "s": "#c:ingots/titanium",
+    "t": "#irontanks:compat/ingots/tungsten_steel",
     "g": "#irontanks:compat/glass_panes"
   },
   "result": {
-    "id": "irontanks:aluminium_stainlesssteel_upgrade"
+    "id": "irontanks:titanium_tungstensteel_upgrade"
   },
   "fabric:load_conditions": [
     {
-      "condition": "fabric:or",
+      "condition": "fabric:tags_populated",
+      "registry": "minecraft:item",
       "values": [
-        {
-          "condition": "fabric:tags_populated",
-          "registry": "minecraft:item",
-          "values": [
-            "c:ingots/aluminum"
-          ]
-        },
-        {
-          "condition": "fabric:tags_populated",
-          "registry": "minecraft:item",
-          "values": [
-            "c:ingots/aluminium"
-          ]
-        }
+        "c:ingots/titanium"
       ]
     },
     {
@@ -40,14 +28,21 @@
           "condition": "fabric:tags_populated",
           "registry": "minecraft:item",
           "values": [
-            "c:ingots/stainless_steel"
+            "c:ingots/tungsten_steel"
           ]
         },
         {
           "condition": "fabric:tags_populated",
           "registry": "minecraft:item",
           "values": [
-            "c:ingots/stainlesssteel"
+            "c:ingots/tungstensteel"
+          ]
+        },
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/tungsten"
           ]
         }
       ]

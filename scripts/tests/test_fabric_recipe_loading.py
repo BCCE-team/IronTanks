@@ -1,4 +1,4 @@
-"""Fabric 26.3 recipe-registry checks.
+"""Fabric 26.X recipe-registry checks.
 
 Minecraft 26.3 eagerly rejects unresolved item tag ingredients and an array of
 alternative shaped-crafting key values. Keep the pack bootable with just BCCE,
@@ -7,6 +7,7 @@ craftable when material providers supply their tags.
 """
 from __future__ import annotations
 
+from itertools import combinations
 import json
 from pathlib import Path
 import sys
@@ -15,7 +16,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from source_layout import load_properties, materialize_target
+from source_layout import load_properties, materialize_target, target_ids, target_layout
 
 RECIPE_REL = Path('src/main/resources/data/irontanks/recipe')
 TAG_REL = Path('src/main/resources/data/irontanks/tags/item/compat')
@@ -26,8 +27,10 @@ OPTIONAL_METALS = {
     'c:ingots/aluminium',
     'c:ingots/stainless_steel',
     'c:ingots/stainlesssteel',
+    'c:ingots/steel',
     'c:ingots/tungsten_steel',
     'c:ingots/tungstensteel',
+    'c:ingots/tungsten',
 }
 
 
@@ -52,15 +55,17 @@ def enabled(recipe: dict, tags: set[str]) -> bool:
 
 
 class FabricRecipeLoading(unittest.TestCase):
+    minecraft = '26.3'
+
     @classmethod
     def setUpClass(cls):
         cls.config = load_properties()
         cls.tmp = tempfile.TemporaryDirectory(prefix='irontanks-fabric-recipes-')
         cls.fabric_root = materialize_target(
-            '26.3-fabric', Path(cls.tmp.name) / 'fabric', cls.config
+            f'{cls.minecraft}-fabric', Path(cls.tmp.name) / 'fabric', cls.config
         )
         cls.neoforge_root = materialize_target(
-            '26.3-neoforge', Path(cls.tmp.name) / 'neoforge', cls.config
+            f'{cls.minecraft}-neoforge', Path(cls.tmp.name) / 'neoforge', cls.config
         )
         cls.recipes = {
             f.stem: loads(f) for f in (cls.fabric_root / RECIPE_REL).glob('*.json')
@@ -149,15 +154,72 @@ class FabricRecipeLoading(unittest.TestCase):
                         alt_requirements.append(set(original_tags))
                 elif ingredient.startswith('#') and ingredient[1:] in OPTIONAL_METALS:
                     alt_requirements.append({ingredient[1:]})
-            for selection in [set(), {'c:ingots/silver'}, {'c:ingots/titanium'},
-                              {'c:ingots/aluminium'}, {'c:ingots/aluminum'},
-                              {'c:ingots/stainlesssteel'}, {'c:ingots/stainless_steel'},
-                              {'c:ingots/tungstensteel'}, {'c:ingots/tungsten_steel'},
-                              set(OPTIONAL_METALS)]:
+            # Include mixed-metal upgrades, not only single-metal installations.
+            selections = [set(values) for size in range(3)
+                          for values in combinations(sorted(OPTIONAL_METALS), size)]
+            selections.append(set(OPTIONAL_METALS))
+            for selection in selections:
                 with self.subTest(recipe=name, tags=sorted(selection)):
                     expected = all(not required.isdisjoint(selection)
                                    for required in alt_requirements)
                     self.assertEqual(enabled(recipe, selection), expected)
+
+    def test_alloy_substitutions_across_forge_and_neoforge_targets(self):
+        expected = {
+            'aluminium_stainlesssteel_tank': ('m', 'stainless_steel', 'stainlesssteel', 'steel'),
+            'aluminium_stainlesssteel_upgrade': ('t', 'stainless_steel', 'stainlesssteel', 'steel'),
+            'emerald_stainlesssteel_tank': ('m', 'stainless_steel', 'stainlesssteel', 'steel'),
+            'emerald_stainlesssteel_upgrade': ('t', 'stainless_steel', 'stainlesssteel', 'steel'),
+            'stainlesssteel_titanium_upgrade': ('s', 'stainless_steel', 'stainlesssteel', 'steel'),
+            'titanium_tungstensteel_tank': ('m', 'tungsten_steel', 'tungstensteel', 'tungsten'),
+            'titanium_tungstensteel_upgrade': ('t', 'tungsten_steel', 'tungstensteel', 'tungsten'),
+        }
+        for target in target_ids(self.config):
+            if target.endswith('-fabric'):
+                continue
+            legacy = target.endswith('-forge')
+            namespace = 'forge' if legacy else 'c'
+            directory = 'recipes' if legacy else 'recipe'
+            layout = target_layout(target, self.config)
+            for name, (key, *materials) in expected.items():
+                relative = Path('src/main/resources/data/irontanks') / directory / f'{name}.json'
+                # Check both effective resources and maintained copies in lower layers.
+                candidates = layout.source_candidates(relative)
+                self.assertTrue(candidates, (target, name))
+                for path in candidates:
+                    with self.subTest(target=target, recipe=name, path=str(path)):
+                        choices = loads(path)['key'][key]
+                        actual = {v['tag'] if isinstance(v, dict) else v.removeprefix('#')
+                                  for v in choices}
+                        self.assertEqual(len(choices), len(materials))
+                        self.assertEqual(actual, {f'{namespace}:ingots/{m}' for m in materials})
+
+    def test_fabric_alloy_substitutions_and_upgrade_requirements(self):
+        for compat, aliases in (
+            ('stainless_steel', ('stainless_steel', 'stainlesssteel', 'steel')),
+            ('tungsten_steel', ('tungsten_steel', 'tungstensteel', 'tungsten')),
+        ):
+            with self.subTest(tag=compat):
+                self.assertEqual(self.tags[f'ingots/{compat}']['values'],
+                                 [{'id': f'#c:ingots/{alias}', 'required': False}
+                                  for alias in aliases])
+
+        steel = {'c:ingots/steel'}
+        tungsten = {'c:ingots/tungsten'}
+        aluminium = {'c:ingots/aluminium'}
+        titanium = {'c:ingots/titanium'}
+        for name, accepted, rejected in (
+            ('emerald_stainlesssteel_tank', steel, set()),
+            ('emerald_stainlesssteel_upgrade', steel, set()),
+            ('aluminium_stainlesssteel_tank', steel, set()),
+            ('aluminium_stainlesssteel_upgrade', steel | aluminium, steel),
+            ('stainlesssteel_titanium_upgrade', steel | titanium, steel),
+            ('titanium_tungstensteel_tank', tungsten, set()),
+            ('titanium_tungstensteel_upgrade', tungsten | titanium, tungsten),
+        ):
+            with self.subTest(recipe=name):
+                self.assertTrue(enabled(self.recipes[name], accepted))
+                self.assertFalse(enabled(self.recipes[name], rejected))
 
     def test_existing_neoforge_recipes_remain_unchanged(self):
         family = ROOT / 'source-families/26.X/src/main/resources/data/irontanks/recipe'
@@ -165,6 +227,10 @@ class FabricRecipeLoading(unittest.TestCase):
             with self.subTest(recipe=name):
                 self.assertEqual(data, loads(family / f'{name}.json'))
                 self.assertNotIn('fabric:load_conditions', data)
+
+
+class Fabric264RecipeLoading(FabricRecipeLoading):
+    minecraft = '26.4'
 
 
 if __name__ == '__main__':

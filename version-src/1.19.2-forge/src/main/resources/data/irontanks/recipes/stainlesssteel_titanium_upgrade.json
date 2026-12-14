@@ -12,6 +12,9 @@
       },
       {
         "tag": "forge:ingots/stainlesssteel"
+      },
+      {
+        "tag": "forge:ingots/steel"
       }
     ],
     "t": {

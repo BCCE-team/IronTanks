@@ -115,10 +115,10 @@ class GuideContentTests(unittest.TestCase):
                 for target in re.findall(r'\]\(irontanks:block/([^)]+)\)', document):
                     self.assertIn(target, TANKS)
 
-    def test_all_eight_targets_use_the_same_catalog_and_have_its_recipes(self):
+    def test_all_targets_use_the_same_catalog_and_have_its_recipes(self):
         props = load_properties()
         targets = target_ids(props)
-        self.assertEqual(len(targets), 8)
+        self.assertEqual(len(targets), 10)
         paths = [JAVA, ASSETS + 'lang/en_us.json', ASSETS + 'guide/original_manifest.json',
                  ASSETS + 'guide/page_layouts.json', ASSETS + 'guide/text/en_us.json',
                  ASSETS + 'guide/registry/irontanks.txt']

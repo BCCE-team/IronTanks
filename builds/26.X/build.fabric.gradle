@@ -3,8 +3,8 @@ plugins {
     id 'idea'
     id 'eclipse'
     id 'maven-publish'
-    // Match the published Loom version used by BCCE's 26.3 Fabric target.
-    id 'net.fabricmc.fabric-loom' version '1.18.4'
+    // Match BCCE's 26.4-compatible Loom version for both Fabric targets.
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
 }
 
 apply from: new File(rootProject.file('../..').canonicalFile, 'build-logic/fabric-target.gradle')

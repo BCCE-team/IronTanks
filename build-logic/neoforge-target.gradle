@@ -1,4 +1,5 @@
 // Shared NeoForge build implementation; applied by modern and 26.X roots.
+import java.security.MessageDigest
 
 def targetName = project.name
 def buildGeneration = rootProject.file('targets.properties').withInputStream { stream ->
@@ -40,6 +41,12 @@ def requiredProperty = { String key ->
 
 def minecraftVersion = requiredProperty('deps.minecraft')
 def neoForgeVersion = requiredProperty('deps.neoforge')
+def bcceVersion = requiredProperty('buildcraft.version')
+def bcceSha256 = configuredProperty('buildcraft.sha256')
+def bcceTag = bcceVersion.tokenize('+').first()
+if (bcceSha256 && (!(bcceSha256 ==~ /[0-9a-f]{64}/) || bcceVersion != "${bcceTag}+${minecraftVersion}+neoforge")) {
+    throw new GradleException("Invalid pinned BCCE NeoForge release for ${targetName}")
+}
 def modVersion = requiredProperty('mod.version')
 def archiveName = requiredProperty('mod.archive_name')
 def javaVersion = Integer.parseInt(requiredProperty('java.version'))
@@ -115,6 +122,21 @@ repositories {
         }
         filter { includeGroup 'maven.modrinth' }
     }
+    if (bcceSha256) {
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = 'BCCE GitHub Releases'
+                    url = 'https://github.com/BCCE-team/BuildCraft/releases/download'
+                    patternLayout {
+                        artifact "[revision]/BuildCraft-Community-Edition-[revision]+${minecraftVersion}+neoforge.[ext]"
+                    }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup 'bcce.github.release' }
+        }
+    }
 }
 
 neoForge {
@@ -143,10 +165,41 @@ neoForge {
     }
 }
 
-def buildCraftCoordinate = "maven.modrinth:${requiredProperty('deps.buildcraft.modrinth_project')}:${requiredProperty('buildcraft.version')}"
+def buildCraftCoordinate = (bcceSha256
+    ? "bcce.github.release:buildcraft-${minecraftVersion}-neoforge:${bcceTag}@jar"
+    : "maven.modrinth:${requiredProperty('deps.buildcraft.modrinth_project')}:${bcceVersion}")
+
+if (bcceSha256) {
+    configurations.create('bcceNeoForgeArtifact') {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = false
+    }
+}
 
 dependencies {
     implementation buildCraftCoordinate
+    if (bcceSha256) add('bcceNeoForgeArtifact', buildCraftCoordinate)
+}
+
+if (bcceSha256) {
+    def verifyBCCENeoForgeArtifact = tasks.register('verifyBCCENeoForgeArtifact') {
+        group = 'verification'
+        description = 'Verify the pinned BCCE NeoForge release SHA-256'
+        doLast {
+            File artifact = configurations.bcceNeoForgeArtifact.singleFile
+            def digest = MessageDigest.getInstance('SHA-256')
+            artifact.withInputStream { stream ->
+                byte[] chunk = new byte[65536]
+                int length
+                while ((length = stream.read(chunk)) != -1) digest.update(chunk, 0, length)
+            }
+            if (digest.digest().encodeHex().toString() != bcceSha256) {
+                throw new GradleException("Unexpected BCCE NeoForge release SHA-256 for ${targetName}")
+            }
+        }
+    }
+    tasks.named('compileJava') { dependsOn verifyBCCENeoForgeArtifact }
 }
 
 logger.lifecycle("Iron Tanks ${targetName}: using ${buildCraftCoordinate}")

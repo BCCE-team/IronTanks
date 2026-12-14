@@ -12,6 +12,9 @@
       },
       {
         "tag": "forge:ingots/tungstensteel"
+      },
+      {
+        "tag": "forge:ingots/tungsten"
       }
     ],
     "g": [

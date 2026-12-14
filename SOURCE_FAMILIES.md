@@ -33,10 +33,13 @@ Targets:
 - `26.1.2-neoforge`
 - `26.2-neoforge`
 - `26.3-neoforge`
+- `26.3-fabric`
+- `26.4-neoforge`
+- `26.4-fabric`
 
 Build root: `builds/26.X`
 
-NeoForge targets use Java 25 and Gradle 9.8.1. The modern and 26.X
+All 26.X targets use Java 25 and Gradle 9.8.1. The modern and 26.X
 build scripts share `build-logic/neoforge-target.gradle` to keep packaging,
 localization imports, dependency declarations and output layouts identical.
 
@@ -62,7 +65,8 @@ source-families/
 
 source-platforms/
 ├─ forge/                       Forge registration/capability glue
-└─ neoforge/                    NeoForge registration/capability glue
+├─ neoforge/                    NeoForge registration/capability glue
+└─ fabric/                      Fabric registration/capability and recipe overrides
 
 version-src/
 ├─ 1.19.2-forge/
@@ -71,7 +75,10 @@ version-src/
 ├─ 1.21.11-neoforge/            client item definitions and migrated recipes
 ├─ 26.1.2-neoforge/             pack metadata
 ├─ 26.2-neoforge/               pack metadata
-└─ 26.3-neoforge/               pack metadata
+├─ 26.3-neoforge/               pack metadata
+├─ 26.3-fabric/                 pack and mod metadata
+├─ 26.4-neoforge/               pack metadata and client renderer registry
+└─ 26.4-fabric/                 pack and mod metadata
 ```
 
 Each target is materialized as:
@@ -151,14 +158,15 @@ python scripts/verify_port.py
 
 ## BuildCraft dependency
 
-BCCE is a normal remote dependency resolved from Modrinth Maven. The shared configuration pins the BCCE Modrinth project ID, while each target pins its exact version number:
+Established Forge/NeoForge targets resolve BCCE from Modrinth Maven. The shared configuration pins the BCCE Modrinth project ID, while each target pins its exact version number:
 
 ```text
 maven.modrinth:z3Aj5eOl:8.0.26+<minecraft>+<loader>
 ```
 
-Forge targets pass the dependency through `fg.deobf(...)`; NeoForge targets use the normal ModDevGradle `implementation` configuration. No locally staged BCCE jar is required. Each target requires BCCE
-`[8.0.24,)` at runtime and builds against `8.0.26`.
+Forge targets pass the dependency through `fg.deobf(...)`; NeoForge targets use the normal ModDevGradle `implementation` configuration. No locally staged BCCE jar is required. These targets require BCCE `[8.0.24,)` at runtime and build against `8.0.26`.
+Fabric 26.3 uses the exact GitHub Release 8.0.30 JAR; both 26.4 targets
+use the exact GitHub Release 8.0.34 JAR, with SHA-256 verification.
 
 ## Normal tank contract
 
@@ -170,10 +178,10 @@ and persistence). Specialized Void/Creative tiers do not join normal columns;
 fluid transactions of the Void tank must not delete normal tank contents.
 The shared behavior contract is checked in `scripts/tests/test_tank_parity.py`.
 
-## Fabric 26.3 development target
+## Fabric 26.X targets
 
-The `26.3-fabric` node uses `source-platforms/fabric`, a small platform
-adapter to the real Fabric 26.3 BCCE implementation. It retains all 14
+The `26.3-fabric` and `26.4-fabric` nodes use `source-platforms/fabric`,
+a small platform adapter to the real Fabric 26.X BCCE implementation. It retains all 14
 classes, 13 tank types, 14 upgrades, 30 recipes, loot, models and Guide Book
 pages from the existing 26.X NeoForge target.
 
@@ -185,18 +193,19 @@ Upgrade interactions are intercepted by Fabric `UseBlockCallback` because
 NeoForge's `onItemUseFirst` does not run and BuildCraft blocks handle normal
 right-clicks before vanilla `Item#useOn`.
 
-The Fabric build requires Java 25 and Loom 1.18.4. BCCE resolves directly
-from Modrinth Maven as `maven.modrinth:z3Aj5eOl:XTATlTsu`, pinned through
-`target.26.3-fabric.buildcraft.maven_version`. No local BCCE JAR is required.
+The Fabric build requires Java 25 and Loom 1.19.7. Each target pins the
+exact BCCE GitHub Release version and SHA-256 in `builds/26.X/targets.properties`.
+No local BCCE JAR is required.
 Run:
 
 ```
 cd builds/26.X
-./gradlew :26.3-fabric:buildAndCollect
+./gradlew :26.3-fabric:buildAndCollect :26.4-fabric:buildAndCollect
 ```
 
 The build verifies that the fetched BCCE JAR declares Fabric `buildcraftlib`
-for Minecraft 26.3 before Java compilation. The `buildAndCollect` aggregate
-still builds the established NeoForge versions; `buildAllIncludingFabric`
-opts into all four 26.X targets. The existing publish pipeline remains seven
-targets pending a confirmed Fabric smoke test.
+for the configured Minecraft version before Java compilation. Fabric recipes
+and compatibility tags are shared in the Fabric platform layer, while target
+overlays contain loader metadata. The `buildAndCollect` aggregate and its
+`buildAllIncludingFabric` alias build all six 26.X targets. The release
+pipeline covers all ten configured targets.

@@ -30,6 +30,13 @@
           "values": [
             "c:ingots/tungstensteel"
           ]
+        },
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/tungsten"
+          ]
         }
       ]
     }

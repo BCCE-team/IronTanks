@@ -8,6 +8,10 @@
     {
       "id": "#c:ingots/stainlesssteel",
       "required": false
+    },
+    {
+      "id": "#c:ingots/steel",
+      "required": false
     }
   ]
 }

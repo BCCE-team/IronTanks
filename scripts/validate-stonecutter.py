@@ -84,8 +84,8 @@ def validate_generation(name: str, targets: list[str], props: dict[str, str]) ->
             fail(f"{script.relative_to(ROOT)}: must apply the shared NeoForge build logic")
         if loader == 'fabric' and "apply from: new File(rootProject.file('../..').canonicalFile, 'build-logic/fabric-target.gradle')" not in text:
             fail(f'{script.relative_to(ROOT)}: must apply Fabric build logic')
-        if loader == 'fabric' and "id 'net.fabricmc.fabric-loom' version '1.18.4'" not in text:
-            fail(f'{script.relative_to(ROOT)}: Fabric Loom 1.18.4 must be pinned')
+        if loader == 'fabric' and "id 'net.fabricmc.fabric-loom' version '1.19.7'" not in text:
+            fail(f'{script.relative_to(ROOT)}: Fabric Loom 1.19.7 must be pinned')
         if loader == "forge" and "id 'net.minecraftforge.gradle' version '6.0.54'" not in text:
             fail(f"{script.relative_to(ROOT)}: ForgeGradle 6.0.54 is not pinned")
         if loader == 'neoforge':
@@ -152,6 +152,7 @@ def main() -> None:
     required_targets = {
         '1.19.2-forge', '1.20.1-forge', '1.21.1-neoforge', '1.21.11-neoforge',
         '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric',
+        '26.4-neoforge', '26.4-fabric',
     }
     if set(targets) != required_targets:
         fail(f"production target matrix mismatch: {targets}")

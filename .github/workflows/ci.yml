@@ -131,7 +131,7 @@ jobs:
           version="$(sed -n 's/^common\.mod\.version=//p' build-config/common.properties)"
           mapfile -t targets < <(python scripts/validate-stonecutter.py --list-targets --generation "$BUILD_GENERATION")
           for target in "${targets[@]}"; do
-            # The production 26.X aggregate includes 26.3-fabric as well.
+            # The production 26.X aggregate includes both Fabric targets.
             minecraft="${target%-*}"
             loader="${target##*-}"
             jar="build/libs/${BUILD_GENERATION}/${version}/IronTanks-Community-Edition-${version}+${minecraft}+${loader}.jar"
@@ -140,8 +140,8 @@ jobs:
               --english source-shared/src/main/resources/assets/irontanks/lang/en_us.json \
               --english-guide source-shared/src/main/resources/assets/irontanks/guide/text/en_us.json \
               --jar "$jar"
-            if [[ "$target" == '26.3-fabric' ]]; then
-              python scripts/verify_fabric_release_jar.py --jar "$jar" --version "$version"
+            if [[ "$loader" == 'fabric' ]]; then
+              python scripts/verify_fabric_release_jar.py --jar "$jar" --version "$version" --minecraft "$minecraft"
             fi
           done
 

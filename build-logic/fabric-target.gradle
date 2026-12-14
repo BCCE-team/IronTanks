@@ -1,6 +1,6 @@
 import java.security.MessageDigest
 
-/* Fabric 26.3 adapter. Retain the shared 14-class Iron Tanks gameplay implementation. */
+/* Fabric 26.X adapter. Retain the shared 14-class Iron Tanks gameplay implementation. */
 def targetName = project.name
 def buildGeneration = '26.X'
 def repositoryRoot = rootProject.file('../..').canonicalFile
@@ -24,8 +24,8 @@ def requiredProperty = { String key ->
     }
     value
 }
-if (targetName != '26.3-fabric') {
-    throw new GradleException("Iron Tanks Fabric currently supports 26.3-fabric only, received ${targetName}")
+if (!(targetName in ['26.3-fabric', '26.4-fabric'])) {
+    throw new GradleException("Iron Tanks Fabric requires a configured 26.3 or 26.4 target, received ${targetName}")
 }
 
 def minecraftVersion = requiredProperty('deps.minecraft')
@@ -82,7 +82,7 @@ sourceSets {
 }
 repositories {
     maven { name = 'FabricMC'; url = 'https://maven.fabricmc.net/' }
-    // BCCE 8.0.30 Fabric is a published GitHub Release asset, but its pinned
+    // The BCCE Fabric builds are published GitHub Release assets; the former
     // Modrinth Maven version ID is not resolvable on clean GitHub Actions.
     // Resolve the exact release JAR as an artifact-only Ivy dependency. The
     // metadata-less repository is exclusive to this private synthetic group.
@@ -92,7 +92,7 @@ repositories {
                 name = 'BCCE GitHub Releases'
                 url = 'https://github.com/BCCE-team/BuildCraft/releases/download'
                 patternLayout {
-                    artifact '[revision]/BuildCraft-Community-Edition-[revision]+26.3+fabric.[ext]'
+                    artifact "[revision]/BuildCraft-Community-Edition-[revision]+${minecraftVersion}+fabric.[ext]"
                 }
                 metadataSources { artifact() }
             }
@@ -104,7 +104,7 @@ repositories {
 
 // Pin the canonical BuildCraft GitHub release and the asset SHA-256. This
 // avoids depending on Modrinth Maven's availability or indexing state.
-// Never substitute the NeoForge 26.3 artifact or a mutable 'latest' alias.
+// Never substitute the NeoForge artifact or a mutable 'latest' alias.
 def bcceExpectedVersion = requiredProperty('buildcraft.version')
 def bcceReleaseTag = bcceExpectedVersion.tokenize('+').first()
 if (bcceExpectedVersion != "${bcceReleaseTag}+${minecraftVersion}+fabric") {
@@ -112,9 +112,9 @@ if (bcceExpectedVersion != "${bcceReleaseTag}+${minecraftVersion}+fabric") {
 }
 def bcceExpectedSha256 = requiredProperty('buildcraft.sha256')
 if (!(bcceExpectedSha256 ==~ /[0-9a-f]{64}/)) {
-    throw new GradleException('Invalid pinned SHA-256 for the BCCE 26.3 Fabric release JAR')
+    throw new GradleException('Invalid pinned SHA-256 for the BCCE Fabric release JAR')
 }
-def bcceCoordinate = "bcce.github.release:buildcraft:${bcceReleaseTag}@jar"
+def bcceCoordinate = "bcce.github.release:buildcraft-${minecraftVersion}-fabric:${bcceReleaseTag}@jar"
 configurations {
     bcceFabricArtifact {
         canBeResolved = true
@@ -139,7 +139,7 @@ loom {
 }
 
 dependencies {
-    // Minecraft 26.3 is official/named, not Yarn/intermediary; no remapJar.
+    // Minecraft 26.X is official/named, not Yarn/intermediary; no remapJar.
     minecraft "com.mojang:minecraft:${minecraftVersion}"
     implementation "net.fabricmc:fabric-loader:${requiredProperty('deps.fabric_loader')}"
     implementation "net.fabricmc.fabric-api:fabric-api:${requiredProperty('deps.fabric_api')}"
@@ -153,9 +153,9 @@ logger.lifecycle("Iron Tanks ${targetName}: BCCE Fabric via GitHub Release ${bcc
 
 // Fail with an actionable message if the pinned release is replaced,
 // corrupted, or targets a different loader/Minecraft version.
-def verifyBCCE263FabricArtifact = tasks.register('verifyBCCE263FabricArtifact') {
+def verifyBCCEFabricArtifact = tasks.register('verifyBCCEFabricArtifact') {
     group = 'verification'
-    description = 'Verify the exact BCCE GitHub release JAR SHA-256 and Fabric 26.3 metadata'
+    description = 'Verify the exact BCCE GitHub release JAR SHA-256 and target Fabric metadata'
     doLast {
         File artifact = configurations.bcceFabricArtifact.singleFile
         def digest = MessageDigest.getInstance('SHA-256')
@@ -183,7 +183,7 @@ def verifyBCCE263FabricArtifact = tasks.register('verifyBCCE263FabricArtifact') 
         }
     }
 }
-tasks.named('compileJava') { dependsOn verifyBCCE263FabricArtifact }
+tasks.named('compileJava') { dependsOn verifyBCCEFabricArtifact }
 
 
 tasks.named('processResources', ProcessResources) {

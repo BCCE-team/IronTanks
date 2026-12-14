@@ -199,7 +199,7 @@ def validate_target(target: str, props: dict[str, str]) -> None:
     ):
         if required not in java_text:
             fail(f'{target}: missing required port behavior {required!r}')
-    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge'):
+    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.4-neoforge'):
         if 'Capabilities.Fluid.BLOCK' not in java_text or 'TransferInterop.exportFluids' not in java_text:
             fail(f'{target}: NeoForge resource fluid capability bridge is missing')
         if 'EventBusSubscriber.Bus.MOD' in java_text or 'bus = EventBusSubscriber.Bus.MOD' in java_text:
@@ -268,7 +268,7 @@ def validate_target(target: str, props: dict[str, str]) -> None:
 
     validate_recipe_tags(target, resources)
 
-    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric'):
+    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric', '26.4-neoforge', '26.4-fabric'):
         legacy_models = {path.stem for path in (resources / 'assets/irontanks/models/item').glob('*.json')}
         client_items = {path.stem for path in (resources / 'assets/irontanks/items').glob('*.json')}
         if client_items != legacy_models:
@@ -292,6 +292,8 @@ def validate_target(target: str, props: dict[str, str]) -> None:
         if data.get('id') != 'irontanks' or data.get('version') != '${version}':
             fail(f'{target}: invalid Fabric addon mod metadata')
         depends = data.get('depends', {})
+        if depends.get('minecraft') != prop(props, target, 'deps.minecraft') or depends.get('buildcraftlib') != prop(props, target, 'buildcraft.version_range'):
+            fail(f'{target}: Fabric metadata does not match target Minecraft/BCCE configuration')
         for mod_id in ('buildcraftlib', 'buildcraftcore', 'buildcraftfactory', 'fabricloader', 'fabric-api'):
             if mod_id not in depends:
                 fail(f'{target}: missing Fabric dependency {mod_id}')
@@ -351,7 +353,7 @@ def validate_build_files() -> None:
     for token in ('sourceLayoutScript', 'prepareEffectiveSource', 'stageIronTanksLocalizations',
                   "includeGroup 'bcce.github.release'", "requiredProperty('buildcraft.sha256')",
                   "metadataSources { artifact() }", 'implementation bcceCoordinate',
-                  'verifyBCCE263FabricArtifact', 'SHA-256',
+                  'verifyBCCEFabricArtifact', 'SHA-256',
                   "tasks.register('buildAndCollect'"):
         if token not in fabric:
             fail(f'Fabric build logic missing {token!r}')
@@ -380,14 +382,20 @@ def main() -> None:
         fail('ITCE must preserve the original MIT license')
     if prop(props, '26.3-fabric', 'buildcraft.sha256') != '38b3ebdb7bf0b1f2b145fd82ce23604c123d0c5e5e1e50b8206b81a6e888ae51':
         fail('Fabric 26.3 BCCE GitHub Release artifact must be pinned to its published SHA-256')
+    for target, digest in (
+        ('26.4-fabric', '4f52258688bfd2a811979d16b59fffc96f7bf49120dbabc0ccd0971cd04980f9'),
+        ('26.4-neoforge', '275fc4187b3077b3a09c1fa14de8852c605b18f85ccabc03965ab79b0ca73b75'),
+    ):
+        if prop(props, target, 'buildcraft.sha256') != digest:
+            fail(f'{target}: BCCE GitHub Release artifact SHA-256 mismatch')
     if prop(props, '1.19.2-forge', 'deps.buildcraft.modrinth_project') != 'z3Aj5eOl':
         fail('BCCE Modrinth Maven project ID must remain pinned to z3Aj5eOl')
     for target in target_ids(props):
-        expected = (f'8.0.30+{target.replace("-", "+")}' if target.endswith('fabric')
-                    else f'8.0.26+{target.replace("-", "+")}')
+        pinned = '8.0.34' if target.startswith('26.4-') else ('8.0.30' if target.endswith('fabric') else '8.0.26')
+        expected = f'{pinned}+{target.replace("-", "+")}'
         if prop(props, target, 'buildcraft.version') != expected:
             fail(f'{target}: BCCE Maven version must be pinned to {expected}')
-        min_version = '>=8.0.30' if target.endswith('fabric') else '[8.0.24,)'
+        min_version = f'>={pinned}' if target.endswith('fabric') else ('[8.0.34,)' if target.startswith('26.4-') else '[8.0.24,)')
         if prop(props, target, 'buildcraft.version_range') != min_version:
             fail(f'{target}: incorrect minimum BCCE version; expected {min_version}')
 

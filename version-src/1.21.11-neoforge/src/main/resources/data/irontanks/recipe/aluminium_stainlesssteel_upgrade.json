@@ -12,7 +12,8 @@
     ],
     "t": [
       "#c:ingots/stainless_steel",
-      "#c:ingots/stainlesssteel"
+      "#c:ingots/stainlesssteel",
+      "#c:ingots/steel"
     ],
     "g": [
       "#c:glass_panes/colorless",

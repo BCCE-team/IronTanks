@@ -8,7 +8,8 @@
   "key": {
     "s": [
       "#c:ingots/stainless_steel",
-      "#c:ingots/stainlesssteel"
+      "#c:ingots/stainlesssteel",
+      "#c:ingots/steel"
     ],
     "t": "#c:ingots/titanium",
     "g": [

@@ -12,6 +12,9 @@
       },
       {
         "tag": "c:ingots/stainlesssteel"
+      },
+      {
+        "tag": "c:ingots/steel"
       }
     ],
     "t": {

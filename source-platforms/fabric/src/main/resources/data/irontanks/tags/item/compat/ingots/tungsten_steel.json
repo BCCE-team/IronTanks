@@ -8,6 +8,10 @@
     {
       "id": "#c:ingots/tungstensteel",
       "required": false
+    },
+    {
+      "id": "#c:ingots/tungsten",
+      "required": false
     }
   ]
 }

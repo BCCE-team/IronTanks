@@ -23,6 +23,7 @@ TARGETS = (
     '1.19.2-forge', '1.20.1-forge',
     '1.21.1-neoforge', '1.21.11-neoforge',
     '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric',
+    '26.4-neoforge', '26.4-fabric',
 )
 SPECIALS = {'VOID_TANK', 'CREATIVE_TANK'}
 
@@ -44,13 +45,13 @@ class OriginalTankContracts(unittest.TestCase):
     def java(self, target: str, subpath: str) -> str:
         return (self.roots[target] / 'src/main/java' / PACKAGE / subpath).read_text(encoding='utf-8')
 
-    def test_all_eight_pinned_targets_are_independent_builds(self):
+    def test_all_pinned_targets_are_independent_builds(self):
         self.assertEqual(tuple(target_ids(self.config)), TARGETS)
         for target in TARGETS:
             with self.subTest(target=target):
                 prefix = f'target.{target}.'
-                expected_version = '8.0.30' if target.endswith('-fabric') else '8.0.26'
-                expected_range = '>=8.0.30' if target.endswith('-fabric') else '[8.0.24,)'
+                expected_version = '8.0.34' if target.startswith('26.4-') else ('8.0.30' if target.endswith('-fabric') else '8.0.26')
+                expected_range = f'>={expected_version}' if target.endswith('-fabric') else ('[8.0.34,)' if target.startswith('26.4-') else '[8.0.24,)')
                 self.assertEqual(self.config[prefix+'buildcraft.version'],
                                  expected_version + '+' + target.replace('-', '+'))
                 self.assertEqual(self.config[prefix+'buildcraft.version_range'], expected_range)
@@ -192,7 +193,7 @@ class OriginalTankContracts(unittest.TestCase):
                     self.assertIn('FluidAction.', src)
                     self.assertNotIn(old_import, src)
 
-    def test_all_eight_use_correct_platform_fluid_capabilities(self):
+    def test_all_use_correct_platform_fluid_capabilities(self):
         for target in TARGETS:
             with self.subTest(target=target):
                 mod = self.java(target, 'IronTanks.java')
@@ -251,8 +252,12 @@ class OriginalTankContracts(unittest.TestCase):
                 self.assertNotRegex(upgrade, r'@Override\s+public InteractionResult onItemUseFirst')
                 self.assertIn('public InteractionResult useOn(', upgrade)
 
-    def test_fabric_263_bootstrap_storage_and_upgrade_priority(self):
-        target = '26.3-fabric'
+    def test_fabric_bootstrap_storage_and_upgrade_priority(self):
+        for target in (t for t in TARGETS if t.endswith('-fabric')):
+            with self.subTest(target=target):
+                self.assert_fabric_bootstrap(target)
+
+    def assert_fabric_bootstrap(self, target):
         mod = self.java(target, 'IronTanks.java')
         client = self.java(target, 'client/IronTanksClient.java')
         blocks = self.java(target, 'common/registry/IronTanksBlocks.java')
@@ -271,8 +276,8 @@ class OriginalTankContracts(unittest.TestCase):
         self.assertIn('RegistryCompat.registerItem(', items)
         self.assertIn('useBlockDescriptionPrefix()', items)
         self.assertNotIn('net.neoforged', mod + client + blocks + items)
-        self.assertEqual(meta['depends']['buildcraftlib'], '>=8.0.30')
-        self.assertEqual(meta['depends']['minecraft'], '26.3')
+        self.assertEqual(meta['depends']['buildcraftlib'], self.config[f'target.{target}.buildcraft.version_range'])
+        self.assertEqual(meta['depends']['minecraft'], target.split('-')[0])
         self.assertEqual(meta['entrypoints']['main'], ['com.indemnity83.irontanks.IronTanks'])
         self.assertEqual(meta['entrypoints']['client'], ['com.indemnity83.irontanks.client.IronTanksClient'])
         gradle = (ROOT/'build-logic/fabric-target.gradle').read_text(encoding='utf-8')
@@ -281,9 +286,24 @@ class OriginalTankContracts(unittest.TestCase):
         self.assertIn("includeGroup 'bcce.github.release'", gradle)
         self.assertIn("requiredProperty('buildcraft.sha256')", gradle)
         self.assertIn("metadataSources { artifact() }", gradle)
-        self.assertIn('verifyBCCE263FabricArtifact', gradle)
+        self.assertIn('verifyBCCEFabricArtifact', gradle)
         self.assertNotIn('irontanksBCCE263FabricJar', gradle)
-        self.assertEqual(self.config['target.26.3-fabric.buildcraft.sha256'], '38b3ebdb7bf0b1f2b145fd82ce23604c123d0c5e5e1e50b8206b81a6e888ae51')
+        expected_sha = {
+            '26.3-fabric': '38b3ebdb7bf0b1f2b145fd82ce23604c123d0c5e5e1e50b8206b81a6e888ae51',
+            '26.4-fabric': '4f52258688bfd2a811979d16b59fffc96f7bf49120dbabc0ccd0971cd04980f9',
+        }
+        self.assertEqual(self.config[f'target.{target}.buildcraft.sha256'], expected_sha[target])
+
+    def test_264_neoforge_uses_client_renderer_registry(self):
+        path = 'client/IronTanksClientEvents.java'
+        current = self.java('26.4-neoforge', path)
+        previous = self.java('26.3-neoforge', path)
+        self.assertIn('registerRenderers(RegisterEvent event)', current)
+        self.assertIn('ClientRegistries.BLOCK_ENTITY_RENDERER', current)
+        self.assertIn('Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER', current)
+        self.assertEqual(current.count('registerTankRenderer(IronTanksBlockEntities.'), 3)
+        self.assertNotIn('EntityRenderersEvent.RegisterRenderers', current)
+        self.assertIn('EntityRenderersEvent.RegisterRenderers', previous)
 
     def test_release_ci_and_toolchains_cover_new_targets(self):
         ci = (ROOT/'.github/workflows/ci.yml').read_text(encoding='utf-8')
@@ -298,8 +318,8 @@ class OriginalTankContracts(unittest.TestCase):
         self.assertIn('test_tank_parity.py', publish)
         for target in (t for t in TARGETS if t.startswith('26.') and t.endswith('neoforge')):
             self.assertIn('Publish '+target.split('-')[0]+' NeoForge', publish)
-        # Fabric 26.3 is now the eighth published target.
-        self.assertIn('Publish 26.3 Fabric', publish)
+        for target in (t for t in TARGETS if t.endswith('fabric')):
+            self.assertIn('Publish '+target.split('-')[0]+' Fabric', publish)
         self.assertEqual(publish.count('uses: Kira-NT/mc-publish@v3'), len(TARGETS))
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release preflight for Iron Tanks 26.3 Fabric artifact (stdlib only).
+"""Release preflight for Iron Tanks 26.X Fabric artifact (stdlib only).
 
 This is a structural guard, not a substitute for Minecraft registry loading or GameTests.
 It catches invalid packaged metadata, lost recipe overlays and the ingredient-list
@@ -21,6 +21,7 @@ OPTIONAL_METALS = {
     'c:ingots/aluminium', 'c:ingots/aluminum',
     'c:ingots/stainlesssteel', 'c:ingots/stainless_steel',
     'c:ingots/tungstensteel', 'c:ingots/tungsten_steel',
+    'c:ingots/steel', 'c:ingots/tungsten',
 }
 
 
@@ -55,7 +56,7 @@ def guarded_tag(conditions, tag: str) -> bool:
     return False
 
 
-def validate(jar_path: Path, version: str) -> int:
+def validate(jar_path: Path, version: str, minecraft: str = '26.3') -> int:
     check(jar_path.is_file(), f'Fabric release JAR does not exist: {jar_path}')
     try:
         with ZipFile(jar_path) as jar:
@@ -66,11 +67,11 @@ def validate(jar_path: Path, version: str) -> int:
             check('fabric.mod.json' in members, 'Missing fabric.mod.json')
             meta = decode_json(jar, 'fabric.mod.json')
             check(meta.get('id') == 'irontanks', 'Wrong Fabric mod ID')
-            check(meta.get('version') == f'{version}+26.3+fabric',
+            check(meta.get('version') == f'{version}+{minecraft}+fabric',
                   'Fabric mod version does not match release tag')
             deps = meta.get('depends')
             check(isinstance(deps, dict), 'Missing Fabric dependency declarations')
-            check(deps.get('minecraft') == '26.3', 'Wrong Minecraft version in Fabric metadata')
+            check(deps.get('minecraft') == minecraft, 'Wrong Minecraft version in Fabric metadata')
             check(deps.get('java') == '>=25', 'Fabric mod must require Java 25')
             check('buildcraftlib' in deps, 'Missing required BuildCraft dependency')
             check('fabric-api' in deps, 'Missing required Fabric API dependency')
@@ -118,9 +119,10 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jar', type=Path, required=True)
     parser.add_argument('--version', required=True, help='GitHub release tag, e.g. 3.0.4')
+    parser.add_argument('--minecraft', choices=('26.3', '26.4'), default='26.3')
     args = parser.parse_args(argv)
     try:
-        return validate(args.jar, args.version)
+        return validate(args.jar, args.version, args.minecraft)
     except ReleaseJarError as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 1
