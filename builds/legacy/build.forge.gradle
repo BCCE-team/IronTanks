@@ -108,6 +108,15 @@ sourceSets {
     }
 }
 
+// IT16 uses separate disposable client/server game directories, never a developer world.
+def ciWorldJoin = providers.gradleProperty('ci_world_join').map { it.toBoolean() }.getOrElse(false)
+def ciWorldJoinPort = providers.gradleProperty('ci_world_join_port').getOrElse('25588')
+if (ciWorldJoin && (!(ciWorldJoinPort ==~ /[0-9]{1,5}/) || ciWorldJoinPort.toInteger() < 1024 || ciWorldJoinPort.toInteger() > 65535)) {
+    throw new GradleException("Invalid IT16 loopback port: ${ciWorldJoinPort}")
+}
+def ciWorldJoinAddress = "127.0.0.1:${ciWorldJoinPort}"
+def ciWorldJoinRoot = new File(repositoryRoot, "run/it16/${buildGeneration}/${targetName}")
+
 minecraft {
     mappings channel: 'official', version: minecraftVersion
     copyIdeResources = true
@@ -121,8 +130,25 @@ minecraft {
                 irontanks { source sourceSets.main }
             }
         }
-        client { }
-        server { args '--nogui' }
+        client {
+            if (ciWorldJoin) {
+                workingDirectory new File(ciWorldJoinRoot, 'client')
+                jvmArg '-Xmx3G'
+                args '--username', 'IT16_Tester'
+                if (minecraftVersion == '1.19.2') {
+                    args '--server', '127.0.0.1', '--port', ciWorldJoinPort
+                } else {
+                    args '--quickPlayMultiplayer', ciWorldJoinAddress
+                }
+            }
+        }
+        server {
+            args '--nogui'
+            if (ciWorldJoin) {
+                workingDirectory new File(ciWorldJoinRoot, 'server')
+                jvmArg '-Xmx2G'
+            }
+        }
     }
 }
 

@@ -129,19 +129,34 @@ configurations {
     }
 }
 
+// IT16 uses separate disposable client/server game directories, never a developer world.
+def ciWorldJoin = providers.gradleProperty('ci_world_join').map { it.toBoolean() }.getOrElse(false)
+def ciWorldJoinPort = providers.gradleProperty('ci_world_join_port').getOrElse('25588')
+if (ciWorldJoin && (!(ciWorldJoinPort ==~ /[0-9]{1,5}/) || ciWorldJoinPort.toInteger() < 1024 || ciWorldJoinPort.toInteger() > 65535)) {
+    throw new GradleException("Invalid IT16 loopback port: ${ciWorldJoinPort}")
+}
+def ciWorldJoinAddress = "127.0.0.1:${ciWorldJoinPort}"
+def ciWorldJoinRoot = new File(repositoryRoot, "run/it16/${buildGeneration}/${targetName}")
 def runDirectory = new File(repositoryRoot, "run/${buildGeneration}/${targetName}")
-def loomRunDirectory = legacyFabric ? project.projectDir.toPath().relativize(runDirectory.toPath()).toString() : runDirectory.absolutePath
+def loomRunDirectory = { File directory ->
+    legacyFabric ? project.projectDir.toPath().relativize(directory.toPath()).toString() : directory.absolutePath
+}
 loom {
     runs {
         client {
             client()
-            runDir = loomRunDirectory
+            runDir = loomRunDirectory(ciWorldJoin ? new File(ciWorldJoinRoot, 'client') : runDirectory)
             if (!remapping) jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
+            if (ciWorldJoin) {
+                vmArg '-Xmx3G'
+                programArgs('--quickPlayMultiplayer', ciWorldJoinAddress, '--username', 'IT16_Tester')
+            }
         }
         server {
             server()
-            runDir = loomRunDirectory
+            runDir = loomRunDirectory(ciWorldJoin ? new File(ciWorldJoinRoot, 'server') : runDirectory)
             if (!remapping) jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
+            if (ciWorldJoin) vmArg '-Xmx2G'
         }
     }
 }

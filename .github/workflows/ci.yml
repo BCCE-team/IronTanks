@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       localizations_sha: ${{ steps.localizations.outputs.sha }}
+      it16_matrix: ${{ steps.it16-matrix.outputs.matrix }}
     steps:
       - name: Checkout Iron Tanks
         uses: actions/checkout@v4
@@ -41,6 +42,16 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Generate the IT16 runtime matrix from the supported target configuration
+        id: it16-matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "matrix=$(python scripts/ci-it16-world-join.py --matrix)" >> "$GITHUB_OUTPUT"
+
+      - name: Test IT16 world-join harness
+        run: python -m unittest discover -s scripts/tests -p test_it16_world_join.py -v
 
       - name: Validate Gradle wrappers
         uses: gradle/actions/wrapper-validation@v4
@@ -162,3 +173,83 @@ jobs:
             builds/${{ matrix.generation }}/versions/*/build/reports/**
             run/${{ matrix.generation }}/*/logs/**
             run/${{ matrix.generation }}/*/crash-reports/**
+
+
+  it16:
+    name: IT16 client world join and restart (${{ matrix.target }})
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.validate.outputs.it16_matrix) }}
+    env:
+      BUILD_GENERATION: ${{ matrix.generation }}
+      STONECUTTER_TARGET: ${{ matrix.target }}
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dfile.encoding=UTF-8
+    steps:
+      - name: Checkout Iron Tanks
+        uses: actions/checkout@v4
+
+      - name: Checkout the same pinned localizations as the production build
+        uses: actions/checkout@v4
+        with:
+          repository: BCCE-team/Localizations
+          ref: ${{ needs.validate.outputs.localizations_sha }}
+          path: build/external/localizations
+          persist-credentials: false
+
+      - name: Set up game and Gradle Java toolchains
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install a real headless graphical client runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool libgl1-mesa-dri libglx-mesa0
+          case "$STONECUTTER_TARGET" in
+            26.3-*|26.4-*) sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-tools ;;
+          esac
+
+      - name: Compile the selected target and warm dependency/remapping caches
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "builds/$BUILD_GENERATION"
+          bash ./gradlew --no-daemon --console=plain --stacktrace --no-parallel --max-workers=1 \
+            ":$STONECUTTER_TARGET:classes"
+
+      - name: IT16 real server, graphical client join, tank persistence and rejoin
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/ci-it16-world-join.py --target "$STONECUTTER_TARGET" \
+            --startup-timeout 800 --join-timeout 650 --stable-seconds 30
+
+      - name: Upload IT16 evidence and crash diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: irontanks-it16-${{ matrix.target }}-${{ github.run_number }}-${{ github.run_attempt }}
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            run/it16/${{ matrix.generation }}/${{ matrix.target }}/*.log
+            run/it16/${{ matrix.generation }}/${{ matrix.target }}/result.json
+            run/it16/${{ matrix.generation }}/${{ matrix.target }}/server/logs/**
+            run/it16/${{ matrix.generation }}/${{ matrix.target }}/client/logs/**
+            run/it16/${{ matrix.generation }}/${{ matrix.target }}/server/crash-reports/**
+            run/it16/${{ matrix.generation }}/${{ matrix.target }}/client/crash-reports/**
+            run/it16/${{ matrix.generation }}/${{ matrix.target }}/server/irontanks-it16-world/level.dat

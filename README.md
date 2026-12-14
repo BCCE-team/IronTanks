@@ -218,6 +218,47 @@ python -m unittest discover -s scripts/tests -p test_tank_parity.py -v
 Production CI also builds every target and verifies localization bytes inside
 each JAR against the checked-out translation repository.
 
+### IT16: real client world join
+
+CI runs a separate, blocking IT16 job for every configured Minecraft/loader target.
+It launches the normal pinned BuildCraft + Iron Tanks `runServer` and `runClient`
+profiles in separate disposable directories. A graphical client under Xvfb must
+log in to the local dedicated server and render its block atlas; RCON verifies
+all 13 Iron Tanks block types, their three block entity registrations, a vertical
+iron tank stack and the BuildCraft tank in the live world. The actual graphical
+client switches to survival and right-clicks every fixture with a real BuildCraft
+cool oil bucket. Read-only RCON inventory probes require the filled bucket to
+be consumed and exactly one empty bucket to be returned. The native tank data
+must contain exactly 1,000 mB of `buildcraftenergy:oil` per bucket (including the
+creative tank and original BuildCraft tank). The upper iron tank deposits its
+bucket into the lower tank, so the stack stores 2,000 mB in total. The void tank
+must first receive oil and then discard it. No test writes fluid NBT directly.
+After a stable session, the server saves and stops cleanly, restarts the same
+world and the actual client joins again. The existing tanks and exact oil
+contents must still be present, without recreating or refilling them. Both
+pre-restart and post-rejoin fluid snapshots and each completed bucket interaction
+are recorded in `result.json`. The test fails on a startup/join timeout, crash,
+disconnect, resource/model error, failed bucket/world probe, fluid loss,
+duplication, substitution or unsuccessful save/restart.
+
+To run a single target locally on Linux (with the corresponding game/Gradle JDKs,
+Xvfb, xdotool and Mesa drivers; 26.3+ also needs `mesa-vulkan-drivers` and
+`vulkan-tools`):
+
+```bash
+python scripts/ci-it16-world-join.py --target 1.20.1-forge
+# If needed, use --port and --rcon-port to select unused loopback ports.
+python -m unittest discover -s scripts/tests -p test_it16_world_join.py -v
+```
+
+Only `run/it16/<generation>/<target>/` is reset by the harness. Ordinary
+`run/<generation>/<target>/` developer worlds are not touched. Each invocation
+writes per-session logs, RCON probe evidence and `result.json`; CI retains the
+same diagnostics on failure. The runtime matrix is generated from the existing
+Stonecutter configuration, so new supported targets automatically receive IT16.
+IT16 does not add optional JEI/Jade or other third-party mods; it verifies the
+required BuildCraft + Iron Tanks runtime rather than BCCE's full modpack profile.
+
 ## License
 
 Iron Tanks Community Edition is distributed under the MIT License, preserving the licensing of the original Iron Tanks project. See `LICENSE.txt` and `NOTICE.md`.
