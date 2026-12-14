@@ -64,6 +64,38 @@ class MatrixTests(unittest.TestCase):
         self.assertIn("args '--server', '127.0.0.1', '--port'", forge)
 
 
+    def test_modern_loom_uses_the_harness_display_instead_of_nested_xvfb(self):
+        script = (ROOT / 'build-logic/fabric-target.gradle').read_text('utf-8')
+        guard = script.split('if (ciWorldJoin && !legacyFabric) {', 1)[1].split('dependencies {', 1)[0]
+        self.assertIn("tasks.withType(JavaExec).configureEach", guard)
+        self.assertIn("if (task.name == 'runClient')", guard)
+        self.assertEqual(script.count('getUseXvfb().set(false)'), 1)
+        self.assertIn('task.getUseXvfb().set(false)', guard)
+
+    def test_renderpearl_cpu_vulkan_is_explicit_only_for_modern_it16_clients(self):
+        for path, argument in (('build-logic/fabric-target.gradle', 'vmArg'),
+                               ('build-logic/neoforge-target.gradle', 'jvmArgument')):
+            with self.subTest(path=path):
+                script = (ROOT / path).read_text('utf-8')
+                client = script.split('        client {', 1)[1].split('        server {', 1)[0]
+                it16_client = client.split('if (ciWorldJoin) {', 1)[1]
+                modern = it16_client.split("if (minecraftVersion.startsWith('26.3') || minecraftVersion.startsWith('26.4')) {", 1)[1].split('}', 1)[0]
+                self.assertIn(f"{argument} '-Drenderpearl.vulkan.allowcpudevice=true'", modern)
+                self.assertEqual(script.count('renderpearl.vulkan.allowcpudevice'), 1)
+
+    def test_both_joins_require_a_visible_window_before_world_probe(self):
+        source = (ROOT / 'scripts/ci-it16-world-join.py').read_text('utf-8')
+        sessions = source.split('for attempt in (1, 2):', 1)[1]
+        joined = sessions.index('wait_until(f"actual client joined')
+        atlas = sessions.index('wait_until("joined client block atlas ready"')
+        window = sessions.index('wait_until("joined client window on IT16 display"')
+        probe = sessions.index('verify_world(rcon, origin, create=attempt == 1)')
+        self.assertLess(joined, atlas)
+        self.assertLess(atlas, window)
+        self.assertLess(window, probe)
+        self.assertIn('lambda: find_client_window(env) is not None', sessions[window:probe])
+
+
 class DirectoryTests(unittest.TestCase):
     def test_disposable_directory_and_legacy_safe_config(self):
         with tempfile.TemporaryDirectory() as tmp:

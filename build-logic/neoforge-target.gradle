@@ -157,6 +157,11 @@ neoForge {
             gameDirectory = ciWorldJoin ? new File(ciWorldJoinRoot, 'client') : new File(repositoryRoot, "run/${buildGeneration}/${targetName}")
             if (ciWorldJoin) {
                 jvmArgument '-Xmx3G'
+                // RenderPearl 26.4 otherwise rejects the CI Lavapipe CPU device.
+                // This is a real software Vulkan renderer, not a headless game stub.
+                if (minecraftVersion.startsWith('26.3') || minecraftVersion.startsWith('26.4')) {
+                    jvmArgument '-Drenderpearl.vulkan.allowcpudevice=true'
+                }
                 programArguments.addAll('--quickPlayMultiplayer', ciWorldJoinAddress, '--username', 'IT16_Tester')
             }
         }

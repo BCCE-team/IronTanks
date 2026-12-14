@@ -149,6 +149,11 @@ loom {
             if (!remapping) jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
             if (ciWorldJoin) {
                 vmArg '-Xmx3G'
+                // Loom 1.19.x normally adds this in its own xvfb-run wrapper.
+                // IT16 owns the display instead, so keep CPU Vulkan available explicitly.
+                if (minecraftVersion.startsWith('26.3') || minecraftVersion.startsWith('26.4')) {
+                    vmArg '-Drenderpearl.vulkan.allowcpudevice=true'
+                }
                 programArgs('--quickPlayMultiplayer', ciWorldJoinAddress, '--username', 'IT16_Tester')
             }
         }
@@ -157,6 +162,18 @@ loom {
             runDir = loomRunDirectory(ciWorldJoin ? new File(ciWorldJoinRoot, 'server') : runDirectory)
             if (!remapping) jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
             if (ciWorldJoin) vmArg '-Xmx2G'
+        }
+    }
+}
+
+// Loom 1.18+ automatically wraps CI client runs in xvfb-run, even when DISPLAY
+// already points at the harness-owned Xvfb. That creates an invisible second
+// display for xdotool. Disable only this wrapper for IT16; legacy Loom 1.8
+// has no getUseXvfb API and ordinary developer/CI runs keep Loom's defaults.
+if (ciWorldJoin && !legacyFabric) {
+    tasks.withType(JavaExec).configureEach { task ->
+        if (task.name == 'runClient') {
+            task.getUseXvfb().set(false)
         }
     }
 }

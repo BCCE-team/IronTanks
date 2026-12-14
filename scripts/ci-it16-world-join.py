@@ -746,6 +746,13 @@ def main(argv=None) -> int:
             wait_until("joined client block atlas ready", lambda: bool(BLOCK_ATLAS.search(
                 read_log(client_latest) + read_log(client_launch))),
                 [server, client, display], 60, check)
+            # Require a visible client on the exact X server that supplies real
+            # input, in BOTH sessions. Do not mutate the fixture while a client
+            # is rendering on some other display (e.g. Loom's nested xvfb-run).
+            wait_until("joined client window on IT16 display",
+                       lambda: find_client_window(env) is not None,
+                       [server, client, display], 60, check)
+            print(f"IT16: joined client window visible on {env['DISPLAY']} ({attempt}/2)", flush=True)
             if origin is None:
                 origin = parse_position(rcon(f"data get entity {PLAYER} Pos"))
             verify_world(rcon, origin, create=attempt == 1)
