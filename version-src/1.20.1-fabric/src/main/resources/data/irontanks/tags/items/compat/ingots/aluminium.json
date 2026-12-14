@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:ingots/aluminum",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/aluminium",
+      "required": false
+    },
+    {
+      "id": "#c:aluminum_ingots",
+      "required": false
+    },
+    {
+      "id": "#c:aluminium_ingots",
+      "required": false
+    }
+  ]
+}

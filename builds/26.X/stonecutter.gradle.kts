@@ -32,7 +32,7 @@ val targets = targetConfiguration.getProperty("targets")
     ?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)
     ?: error("Missing non-empty targets in targets.properties")
 
-// Every 26.X target is a release target, including both Fabric addon targets.
+// Every 26.X target is a release target, including all four Fabric addon targets.
 tasks.register("buildAndCollect") {
     group = "build"
     description = "Build all 26.X NeoForge and Fabric release targets and collect jars"
@@ -42,7 +42,7 @@ tasks.register("buildAndCollect") {
 // Preserve the existing developer command as a backward-compatible alias.
 tasks.register("buildAllIncludingFabric") {
     group = "build"
-    description = "Alias for buildAndCollect (all six 26.X release targets)"
+    description = "Alias for buildAndCollect (all eight 26.X release targets)"
     dependsOn("buildAndCollect")
 }
 

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 public final class IronTanksClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        TankRenderLayers.register();
         registerTankRenderer(IronTanksBlockEntities.TANK.get());
         registerTankRenderer(IronTanksBlockEntities.CREATIVE_TANK.get());
         registerTankRenderer(IronTanksBlockEntities.VOID_TANK.get());

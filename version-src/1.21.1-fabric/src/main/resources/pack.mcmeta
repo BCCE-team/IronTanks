@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "Iron Tanks Community Edition 1.21.1 Fabric",
+    "pack_format": 34,
+    "supported_formats": [
+      34,
+      48
+    ]
+  }
+}

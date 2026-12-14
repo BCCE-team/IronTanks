@@ -26,7 +26,7 @@ public final class UpgradeItem extends Item {
         this.upgradeTo = upgradeTo;
     }
 
-    //? if <26.1.2 {
+    //? if <26.1.2 && !fabric {
     @Override
     //? }
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {

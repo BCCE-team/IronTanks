@@ -67,6 +67,7 @@ jobs:
         run: |
           python -m unittest discover -s scripts/tests -p test_guide_content.py -v
           python -m unittest discover -s scripts/tests -p test_fabric_recipe_loading.py -v
+          python -m unittest discover -s scripts/tests -p test_all_fabric_resources.py -v
           python -m unittest discover -s scripts/tests -p test_fabric_gradle_resource_dependencies.py -v
           python -m unittest discover -s scripts/tests -p test_release_publish_matrix.py -v
 
@@ -84,6 +85,10 @@ jobs:
           - generation: modern
             java: '21'
           - generation: 26.X
+            java: '25'
+          - generation: fabric-legacy
+            java: '17'
+          - generation: fabric-modern
             java: '25'
     env:
       BUILD_GENERATION: ${{ matrix.generation }}
@@ -115,7 +120,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Make wrappers executable
-        run: chmod +x builds/legacy/gradlew builds/modern/gradlew builds/26.X/gradlew build-all.sh scripts/source_layout.py scripts/embed_localizations.py
+        run: chmod +x builds/legacy/gradlew builds/modern/gradlew builds/26.X/gradlew builds/fabric-legacy/gradlew builds/fabric-modern/gradlew build-all.sh scripts/source_layout.py scripts/embed_localizations.py
 
       - name: Build Iron Tanks generation
         shell: bash
@@ -131,7 +136,6 @@ jobs:
           version="$(sed -n 's/^common\.mod\.version=//p' build-config/common.properties)"
           mapfile -t targets < <(python scripts/validate-stonecutter.py --list-targets --generation "$BUILD_GENERATION")
           for target in "${targets[@]}"; do
-            # The production 26.X aggregate includes both Fabric targets.
             minecraft="${target%-*}"
             loader="${target##*-}"
             jar="build/libs/${BUILD_GENERATION}/${version}/IronTanks-Community-Edition-${version}+${minecraft}+${loader}.jar"

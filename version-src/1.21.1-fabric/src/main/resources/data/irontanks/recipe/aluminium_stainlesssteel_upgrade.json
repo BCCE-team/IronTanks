@@ -1,0 +1,69 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gsg",
+    "tgt"
+  ],
+  "key": {
+    "s": {
+      "tag": "irontanks:compat/ingots/aluminium"
+    },
+    "t": {
+      "tag": "irontanks:compat/ingots/stainless_steel"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_panes"
+    }
+  },
+  "result": {
+    "id": "irontanks:aluminium_stainlesssteel_upgrade"
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:or",
+      "values": [
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/aluminum"
+          ]
+        },
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/aluminium"
+          ]
+        }
+      ]
+    },
+    {
+      "condition": "fabric:or",
+      "values": [
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/stainless_steel"
+          ]
+        },
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/stainlesssteel"
+          ]
+        },
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/steel"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:ingots/stainless_steel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/stainlesssteel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/steel",
+      "required": false
+    },
+    {
+      "id": "#c:stainless_steel_ingots",
+      "required": false
+    },
+    {
+      "id": "#c:stainlesssteel_ingots",
+      "required": false
+    },
+    {
+      "id": "#c:steel_ingots",
+      "required": false
+    }
+  ]
+}

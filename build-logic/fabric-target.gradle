@@ -2,7 +2,11 @@ import java.security.MessageDigest
 
 /* Fabric 26.X adapter. Retain the shared 14-class Iron Tanks gameplay implementation. */
 def targetName = project.name
-def buildGeneration = '26.X'
+def buildGeneration = rootProject.file('targets.properties').withInputStream { stream ->
+    def properties = new Properties()
+    properties.load(stream)
+    properties.getProperty('generation')
+}
 def repositoryRoot = rootProject.file('../..').canonicalFile
 def commonConfigFile = new File(repositoryRoot, 'build-config/common.properties')
 def targetConfigFile = rootProject.file('targets.properties')
@@ -24,11 +28,13 @@ def requiredProperty = { String key ->
     }
     value
 }
-if (!(targetName in ['26.3-fabric', '26.4-fabric'])) {
-    throw new GradleException("Iron Tanks Fabric requires a configured 26.3 or 26.4 target, received ${targetName}")
+if (!(targetName in ['1.20.1-fabric', '1.21.1-fabric', '1.21.11-fabric', '26.1.2-fabric', '26.2-fabric', '26.3-fabric', '26.4-fabric'])) {
+    throw new GradleException("Unsupported Fabric target ${targetName}")
 }
 
 def minecraftVersion = requiredProperty('deps.minecraft')
+def remapping = !minecraftVersion.startsWith('26.')
+def legacyFabric = minecraftVersion == '1.20.1'
 def modVersion = requiredProperty('mod.version')
 def archiveName = requiredProperty('mod.archive_name')
 def javaVersion = Integer.parseInt(requiredProperty('java.version'))
@@ -123,17 +129,19 @@ configurations {
     }
 }
 
+def runDirectory = new File(repositoryRoot, "run/${buildGeneration}/${targetName}")
+def loomRunDirectory = legacyFabric ? project.projectDir.toPath().relativize(runDirectory.toPath()).toString() : runDirectory.absolutePath
 loom {
     runs {
         client {
             client()
-            runDir = new File(repositoryRoot, "run/${buildGeneration}/${targetName}").absolutePath
-            jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
+            runDir = loomRunDirectory
+            if (!remapping) jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
         }
         server {
             server()
-            runDir = new File(repositoryRoot, "run/${buildGeneration}/${targetName}").absolutePath
-            jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
+            runDir = loomRunDirectory
+            if (!remapping) jvmArguments.add('--sun-misc-unsafe-memory-access=allow')
         }
     }
 }
@@ -141,10 +149,16 @@ loom {
 dependencies {
     // Minecraft 26.X is official/named, not Yarn/intermediary; no remapJar.
     minecraft "com.mojang:minecraft:${minecraftVersion}"
-    implementation "net.fabricmc:fabric-loader:${requiredProperty('deps.fabric_loader')}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${requiredProperty('deps.fabric_api')}"
-    implementation "teamreborn:energy:${requiredProperty('deps.energy')}"
-    implementation bcceCoordinate
+    if (remapping) mappings loom.officialMojangMappings()
+    def modDependency = remapping ? 'modImplementation' : 'implementation'
+    add(modDependency, "net.fabricmc:fabric-loader:${requiredProperty('deps.fabric_loader')}")
+    add(modDependency, "net.fabricmc.fabric-api:fabric-api:${requiredProperty('deps.fabric_api')}")
+    add(modDependency, "teamreborn:energy:${requiredProperty('deps.energy')}")
+    if (remapping) {
+        modImplementation bcceCoordinate
+    } else {
+        implementation bcceCoordinate
+    }
     bcceFabricArtifact bcceCoordinate
     compileOnly 'javax.annotation:javax.annotation-api:1.3.2'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
@@ -184,6 +198,14 @@ def verifyBCCEFabricArtifact = tasks.register('verifyBCCEFabricArtifact') {
     }
 }
 tasks.named('compileJava') { dependsOn verifyBCCEFabricArtifact }
+if (remapping) {
+    def minecraftLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(javaVersion)
+    }
+    tasks.withType(JavaExec).configureEach {
+        if (name in ['runClient', 'runServer']) javaLauncher.set(minecraftLauncher)
+    }
+}
 
 
 tasks.named('processResources', ProcessResources) {
@@ -208,20 +230,24 @@ tasks.withType(JavaCompile).configureEach {
     options.release = javaVersion
 }
 tasks.named('jar', Jar) {
-    archiveClassifier = ''
+    archiveClassifier = remapping ? 'dev' : ''
     from(new File(repositoryRoot, 'LICENSE.txt')) { rename { 'LICENSE_IronTanks.txt' } }
     from(new File(repositoryRoot, 'NOTICE.md')) { rename { 'NOTICE_IronTanks.md' } }
 }
 
+def releaseJar = remapping ? tasks.named('remapJar') : tasks.named('jar', Jar)
+if (remapping) {
+    tasks.named('remapJar') { archiveClassifier.set('') }
+}
 def releaseOutputDir = new File(repositoryRoot, "build/libs/${buildGeneration}/${modVersion}")
 tasks.register('buildAndCollect', Copy) {
     group = 'build'
     description = "Build and collect ${targetName} Fabric addon jar"
-    dependsOn tasks.named('build')
-    from tasks.named('jar', Jar).flatMap { it.archiveFile }
+    dependsOn tasks.named('build'), releaseJar
+    from releaseJar.flatMap { it.archiveFile }
     into releaseOutputDir
 }
 publishing {
-    publications { register('mavenJava', MavenPublication) { artifact jar } }
-    repositories { maven { url = new File(repositoryRoot, 'mcmodsrepo/26.X').toURI() } }
+    publications { register('mavenJava', MavenPublication) { artifact releaseJar } }
+    repositories { maven { url = new File(repositoryRoot, "mcmodsrepo/${buildGeneration}").toURI() } }
 }

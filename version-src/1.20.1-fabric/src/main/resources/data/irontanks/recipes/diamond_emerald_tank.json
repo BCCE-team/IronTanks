@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gtg",
+    "ege"
+  ],
+  "key": {
+    "e": {
+      "tag": "irontanks:compat/gems/emerald"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_blocks"
+    },
+    "t": {
+      "item": "irontanks:diamond_tank"
+    }
+  },
+  "result": {
+    "item": "irontanks:emerald_tank"
+  }
+}

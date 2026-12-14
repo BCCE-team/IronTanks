@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:ingots/tungsten_steel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/tungstensteel",
+      "required": false
+    },
+    {
+      "id": "#c:ingots/tungsten",
+      "required": false
+    },
+    {
+      "id": "#c:tungsten_steel_ingots",
+      "required": false
+    },
+    {
+      "id": "#c:tungstensteel_ingots",
+      "required": false
+    },
+    {
+      "id": "#c:tungsten_ingots",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gtg",
+    "igi"
+  ],
+  "key": {
+    "i": {
+      "tag": "irontanks:compat/ingots/iron"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_blocks"
+    },
+    "t": {
+      "item": "irontanks:copper_tank"
+    }
+  },
+  "result": {
+    "id": "irontanks:iron_tank"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gdg",
+    "ege"
+  ],
+  "key": {
+    "d": {
+      "tag": "irontanks:compat/gems/diamond"
+    },
+    "e": {
+      "tag": "irontanks:compat/gems/emerald"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_panes"
+    }
+  },
+  "result": {
+    "id": "irontanks:diamond_emerald_upgrade"
+  }
+}

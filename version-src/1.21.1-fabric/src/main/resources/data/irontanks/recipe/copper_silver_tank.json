@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "sgs",
+    "gtg",
+    "sgs"
+  ],
+  "key": {
+    "s": {
+      "tag": "c:ingots/silver"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_blocks"
+    },
+    "t": {
+      "item": "irontanks:copper_tank"
+    }
+  },
+  "result": {
+    "id": "irontanks:silver_tank"
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:tags_populated",
+      "registry": "minecraft:item",
+      "values": [
+        "c:ingots/silver"
+      ]
+    }
+  ]
+}

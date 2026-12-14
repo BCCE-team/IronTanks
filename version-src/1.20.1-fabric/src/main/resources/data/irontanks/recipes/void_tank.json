@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gtg",
+    "bgr"
+  ],
+  "key": {
+    "b": {
+      "tag": "irontanks:compat/dyes/black"
+    },
+    "r": {
+      "tag": "irontanks:compat/dusts/redstone"
+    },
+    "t": {
+      "item": "buildcraftfactory:tank"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_blocks"
+    }
+  },
+  "result": {
+    "item": "irontanks:void_tank"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "irontanks",
+  "version": "${version}",
+  "name": "Iron Tanks Community Edition",
+  "description": "Extended BuildCraft Community Edition tanks for Minecraft 1.21.1 Fabric",
+  "authors": [
+    "indemnity83",
+    "Iron Tanks Community Edition contributors"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.indemnity83.irontanks.IronTanks"
+    ],
+    "client": [
+      "com.indemnity83.irontanks.client.IronTanksClient"
+    ]
+  },
+  "depends": {
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabricloader": ">=0.19.5",
+    "fabric-api": ">=0.116.17",
+    "buildcraftlib": ">=8.0.34",
+    "buildcraftcore": "*",
+    "buildcraftfactory": "*"
+  },
+  "custom": {
+    "irontanks:target": "1.21.1-fabric"
+  }
+}

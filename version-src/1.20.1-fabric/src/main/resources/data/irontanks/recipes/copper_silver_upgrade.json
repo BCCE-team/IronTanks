@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "sgs",
+    "gcg",
+    "sgs"
+  ],
+  "key": {
+    "c": {
+      "tag": "irontanks:compat/ingots/copper"
+    },
+    "s": {
+      "tag": "irontanks:compat/ingots/silver"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_panes"
+    }
+  },
+  "result": {
+    "item": "irontanks:copper_silver_upgrade"
+  },
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:or",
+      "values": [
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:ingots/silver"
+          ]
+        },
+        {
+          "condition": "fabric:tags_populated",
+          "registry": "minecraft:item",
+          "values": [
+            "c:silver_ingots"
+          ]
+        }
+      ]
+    }
+  ]
+}

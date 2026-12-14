@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "cgc",
+    "g g",
+    "cgc"
+  ],
+  "key": {
+    "c": {
+      "tag": "irontanks:compat/ingots/copper"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_panes"
+    }
+  },
+  "result": {
+    "id": "irontanks:glass_copper_upgrade"
+  }
+}

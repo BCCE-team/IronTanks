@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gtg",
+    "dgd"
+  ],
+  "key": {
+    "d": {
+      "tag": "irontanks:compat/ingots/gold"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_blocks"
+    },
+    "t": {
+      "item": "irontanks:silver_tank"
+    }
+  },
+  "result": {
+    "item": "irontanks:gold_tank"
+  }
+}

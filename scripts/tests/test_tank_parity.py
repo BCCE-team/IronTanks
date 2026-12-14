@@ -19,12 +19,7 @@ from source_layout import load_properties, materialize_target, target_ids
 from verify_port import BLOCK_SPECS
 
 PACKAGE = 'com/indemnity83/irontanks'
-TARGETS = (
-    '1.19.2-forge', '1.20.1-forge',
-    '1.21.1-neoforge', '1.21.11-neoforge',
-    '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric',
-    '26.4-neoforge', '26.4-fabric',
-)
+TARGETS = ('1.19.2-forge', '1.20.1-forge', '1.21.1-neoforge', '1.21.11-neoforge', '26.1.2-neoforge', '26.1.2-fabric', '26.2-neoforge', '26.2-fabric', '26.3-neoforge', '26.3-fabric', '26.4-neoforge', '26.4-fabric', '1.20.1-fabric', '1.21.1-fabric', '1.21.11-fabric')
 SPECIALS = {'VOID_TANK', 'CREATIVE_TANK'}
 
 
@@ -50,7 +45,7 @@ class OriginalTankContracts(unittest.TestCase):
         for target in TARGETS:
             with self.subTest(target=target):
                 prefix = f'target.{target}.'
-                expected_version = '8.0.34' if target.startswith('26.4-') else ('8.0.30' if target.endswith('-fabric') else '8.0.26')
+                expected_version = '8.0.34' if (target.startswith('26.4-') or target.endswith('-fabric') and target != '26.3-fabric') else ('8.0.30' if target.endswith('-fabric') else '8.0.26')
                 expected_range = f'>={expected_version}' if target.endswith('-fabric') else ('[8.0.34,)' if target.startswith('26.4-') else '[8.0.24,)')
                 self.assertEqual(self.config[prefix+'buildcraft.version'],
                                  expected_version + '+' + target.replace('-', '+'))
@@ -199,7 +194,7 @@ class OriginalTankContracts(unittest.TestCase):
                 mod = self.java(target, 'IronTanks.java')
                 reg = self.java(target, 'common/registry/IronTanksBlockEntities.java')
                 self.assertIn('normalTankBlocks()', reg)
-                if target.startswith('1.19.') or target.startswith('1.20.'):
+                if target.endswith('-forge'):
                     # Forge inherits its fluid handler from BCCE TileTank; unlike
                     # NeoForge there is no explicit block-entity capability event.
                     self.assertIn('BlockEntityType.Builder.of(TankTile::new', reg)
@@ -243,7 +238,7 @@ class OriginalTankContracts(unittest.TestCase):
         for target in (t for t in TARGETS if t.startswith('26.')):
             with self.subTest(target=target):
                 roots = list((self.roots[target]/'src/main/java').rglob('*.java'))
-                self.assertEqual(len(roots), 14)
+                self.assertEqual(len(roots), 15 if target.endswith('-fabric') else 14)
                 for java_file in roots:
                     data = java_file.read_text(encoding='utf-8')
                     self.assertNotIn('//? ', data)
@@ -274,7 +269,8 @@ class OriginalTankContracts(unittest.TestCase):
         self.assertIn('new RenderTank(context)', client)
         self.assertIn('RegistryCompat.registerBlock(', blocks)
         self.assertIn('RegistryCompat.registerItem(', items)
-        self.assertIn('useBlockDescriptionPrefix()', items)
+        if target not in ('1.20.1-fabric', '1.21.1-fabric'):
+            self.assertIn('useBlockDescriptionPrefix()', items)
         self.assertNotIn('net.neoforged', mod + client + blocks + items)
         self.assertEqual(meta['depends']['buildcraftlib'], self.config[f'target.{target}.buildcraft.version_range'])
         self.assertEqual(meta['depends']['minecraft'], target.split('-')[0])
@@ -292,6 +288,7 @@ class OriginalTankContracts(unittest.TestCase):
             '26.3-fabric': '38b3ebdb7bf0b1f2b145fd82ce23604c123d0c5e5e1e50b8206b81a6e888ae51',
             '26.4-fabric': '4f52258688bfd2a811979d16b59fffc96f7bf49120dbabc0ccd0971cd04980f9',
         }
+        expected_sha.update({'1.20.1-fabric': '443f3f6f072620a801a21f013bcc5522ff0afebcd0de472efcf5846372a1f0ec', '1.21.1-fabric': '2b112e06bc8f7fda27a74d86c15898ad0cf9118819283fb2ccda31b530e748d4', '1.21.11-fabric': '755e0c6d79e3bbffcdc34f7b968d62c7866ef97402651de41cab27b986a46c8a', '26.1.2-fabric': 'fd8fab9abd48032399d85639abffb7554878f5a9dc5b3ebaf363c42709146bd4', '26.2-fabric': '7d02eb5b090a0043c6effdd4ccd1eaab474a6dc0ff7cce93066f02bd0b3ef6f3'})
         self.assertEqual(self.config[f'target.{target}.buildcraft.sha256'], expected_sha[target])
 
     def test_264_neoforge_uses_client_renderer_registry(self):

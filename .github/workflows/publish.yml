@@ -59,6 +59,7 @@ jobs:
           python -m unittest discover -s scripts/tests -p test_fabric_bcce_release_dependency.py -v
           python -m unittest discover -s scripts/tests -p test_guide_content.py -v
           python -m unittest discover -s scripts/tests -p test_fabric_recipe_loading.py -v
+          python -m unittest discover -s scripts/tests -p test_all_fabric_resources.py -v
           python -m unittest discover -s scripts/tests -p test_fabric_gradle_resource_dependencies.py -v
           python -m unittest discover -s scripts/tests -p test_release_publish_matrix.py -v
 
@@ -76,13 +77,8 @@ jobs:
             echo "::error::Release tag '$RELEASE_TAG' must equal common.mod.version '$expected'"
             exit 1
           fi
-          legacy="$(sed -n 's/^targets=//p' builds/legacy/targets.properties)"
-          modern="$(sed -n 's/^targets=//p' builds/modern/targets.properties)"
-          nextgen="$(sed -n 's/^targets=//p' builds/26.X/targets.properties)"
-          if [[ "$legacy" != '1.19.2-forge,1.20.1-forge' || "$modern" != '1.21.1-neoforge,1.21.11-neoforge' || "$nextgen" != '26.1.2-neoforge,26.2-neoforge,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric' ]]; then
-            echo '::error::Update publish.yml to match the build target matrix'
-            exit 1
-          fi
+          python scripts/validate-stonecutter.py
+          # The publish matrix is checked against the canonical target declarations by the tests above.
 
       - name: Validate publishing credentials and projects
         shell: bash
@@ -119,7 +115,13 @@ jobs:
             targets: '1.21.1-neoforge,1.21.11-neoforge'
           - generation: 26.X
             java: '25'
-            targets: '26.1.2-neoforge,26.2-neoforge,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric'
+            targets: '26.1.2-neoforge,26.1.2-fabric,26.2-neoforge,26.2-fabric,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric'
+          - generation: fabric-legacy
+            java: '17'
+            targets: '1.20.1-fabric'
+          - generation: fabric-modern
+            java: '25'
+            targets: '1.21.1-fabric,1.21.11-fabric'
     steps:
       - name: Checkout tagged Iron Tanks sources
         uses: actions/checkout@v4
@@ -150,7 +152,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Make wrappers executable
-        run: chmod +x builds/legacy/gradlew builds/modern/gradlew builds/26.X/gradlew scripts/source_layout.py scripts/embed_localizations.py
+        run: chmod +x builds/legacy/gradlew builds/modern/gradlew builds/26.X/gradlew builds/fabric-legacy/gradlew builds/fabric-modern/gradlew scripts/source_layout.py scripts/embed_localizations.py
 
       - name: Build ${{ matrix.generation }} release artifacts
         working-directory: builds/${{ matrix.generation }}
@@ -217,6 +219,17 @@ jobs:
         with:
           name: irontanks-release-26.X
           path: release
+      - name: Download fabric-legacy artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: irontanks-release-fabric-legacy
+          path: release
+      - name: Download fabric-modern artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: irontanks-release-fabric-modern
+          path: release
+
       - name: Publish 1.19.2 Forge
         uses: Kira-NT/mc-publish@v3
         with:
@@ -243,7 +256,7 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 1.20.1
+      - name: Wait 1 minute before 1.20.1-forge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 1.20.1 Forge
@@ -272,7 +285,40 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 1.21.1
+      - name: Wait 1 minute before 1.20.1-fabric
+        run: sleep "$PUBLISH_DELAY_SECONDS"
+
+      - name: Publish 1.20.1 Fabric
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+1.20.1+fabric.jar
+          name: ${{ github.event.release.tag_name }}+1.20.1+fabric
+          version: ${{ github.event.release.tag_name }}+1.20.1+fabric
+          version-type: release
+          loaders: fabric
+          game-versions: 1.20.1
+          game-version-filter: none
+          environment: client | server
+
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-changelog: ${{ github.event.release.body }}
+          modrinth-dependencies: |
+            z3Aj5eOl(required)
+            fabric-api(required)
+
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-changelog: ${{ github.event.release.body }}
+          curseforge-dependencies: |
+            1592400(required)
+            306612(required)
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.event.release.tag_name }}
+          github-changelog: ''
+
+      - name: Wait 1 minute before 1.21.1-neoforge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 1.21.1 NeoForge
@@ -301,7 +347,40 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 1.21.11
+      - name: Wait 1 minute before 1.21.1-fabric
+        run: sleep "$PUBLISH_DELAY_SECONDS"
+
+      - name: Publish 1.21.1 Fabric
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+1.21.1+fabric.jar
+          name: ${{ github.event.release.tag_name }}+1.21.1+fabric
+          version: ${{ github.event.release.tag_name }}+1.21.1+fabric
+          version-type: release
+          loaders: fabric
+          game-versions: 1.21.1
+          game-version-filter: none
+          environment: client | server
+
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-changelog: ${{ github.event.release.body }}
+          modrinth-dependencies: |
+            z3Aj5eOl(required)
+            fabric-api(required)
+
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-changelog: ${{ github.event.release.body }}
+          curseforge-dependencies: |
+            1592400(required)
+            306612(required)
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.event.release.tag_name }}
+          github-changelog: ''
+
+      - name: Wait 1 minute before 1.21.11-neoforge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 1.21.11 NeoForge
@@ -330,8 +409,40 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
+      - name: Wait 1 minute before 1.21.11-fabric
+        run: sleep "$PUBLISH_DELAY_SECONDS"
 
-      - name: Wait 1 minute before 26.1.2
+      - name: Publish 1.21.11 Fabric
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+1.21.11+fabric.jar
+          name: ${{ github.event.release.tag_name }}+1.21.11+fabric
+          version: ${{ github.event.release.tag_name }}+1.21.11+fabric
+          version-type: release
+          loaders: fabric
+          game-versions: 1.21.11
+          game-version-filter: none
+          environment: client | server
+
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-changelog: ${{ github.event.release.body }}
+          modrinth-dependencies: |
+            z3Aj5eOl(required)
+            fabric-api(required)
+
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-changelog: ${{ github.event.release.body }}
+          curseforge-dependencies: |
+            1592400(required)
+            306612(required)
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.event.release.tag_name }}
+          github-changelog: ''
+
+      - name: Wait 1 minute before 26.1.2-neoforge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 26.1.2 NeoForge
@@ -360,8 +471,40 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
+      - name: Wait 1 minute before 26.1.2-fabric
+        run: sleep "$PUBLISH_DELAY_SECONDS"
 
-      - name: Wait 1 minute before 26.2
+      - name: Publish 26.1.2 Fabric
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.1.2+fabric.jar
+          name: ${{ github.event.release.tag_name }}+26.1.2+fabric
+          version: ${{ github.event.release.tag_name }}+26.1.2+fabric
+          version-type: release
+          loaders: fabric
+          game-versions: 26.1.2
+          game-version-filter: none
+          environment: client | server
+
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-changelog: ${{ github.event.release.body }}
+          modrinth-dependencies: |
+            z3Aj5eOl(required)
+            fabric-api(required)
+
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-changelog: ${{ github.event.release.body }}
+          curseforge-dependencies: |
+            1592400(required)
+            306612(required)
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.event.release.tag_name }}
+          github-changelog: ''
+
+      - name: Wait 1 minute before 26.2-neoforge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 26.2 NeoForge
@@ -390,8 +533,40 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
+      - name: Wait 1 minute before 26.2-fabric
+        run: sleep "$PUBLISH_DELAY_SECONDS"
 
-      - name: Wait 1 minute before 26.3
+      - name: Publish 26.2 Fabric
+        uses: Kira-NT/mc-publish@v3
+        with:
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.2+fabric.jar
+          name: ${{ github.event.release.tag_name }}+26.2+fabric
+          version: ${{ github.event.release.tag_name }}+26.2+fabric
+          version-type: release
+          loaders: fabric
+          game-versions: 26.2
+          game-version-filter: none
+          environment: client | server
+
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-changelog: ${{ github.event.release.body }}
+          modrinth-dependencies: |
+            z3Aj5eOl(required)
+            fabric-api(required)
+
+          curseforge-id: ${{ env.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          curseforge-changelog: ${{ github.event.release.body }}
+          curseforge-dependencies: |
+            1592400(required)
+            306612(required)
+
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-tag: ${{ github.event.release.tag_name }}
+          github-changelog: ''
+
+      - name: Wait 1 minute before 26.3-neoforge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 26.3 NeoForge
@@ -420,7 +595,7 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 26.3 Fabric
+      - name: Wait 1 minute before 26.3-fabric
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 26.3 Fabric
@@ -453,7 +628,7 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 26.4
+      - name: Wait 1 minute before 26.4-neoforge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 26.4 NeoForge
@@ -482,7 +657,7 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 26.4 Fabric
+      - name: Wait 1 minute before 26.4-fabric
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
       - name: Publish 26.4 Fabric

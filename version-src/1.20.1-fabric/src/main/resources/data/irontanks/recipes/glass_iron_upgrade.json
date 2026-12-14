@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "igi",
+    "g g",
+    "igi"
+  ],
+  "key": {
+    "i": {
+      "tag": "irontanks:compat/ingots/iron"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_panes"
+    }
+  },
+  "result": {
+    "item": "irontanks:glass_iron_upgrade"
+  }
+}

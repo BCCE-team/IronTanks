@@ -4,18 +4,23 @@ Unofficial community-maintained port of Iron Tanks for BuildCraft Community Edit
 
 ## Supported versions
 
-- Minecraft 1.19.2 — Forge
-- Minecraft 1.20.1 — Forge
-- Minecraft 1.21.1 — NeoForge
-- Minecraft 1.21.11 — NeoForge
-- Minecraft 26.1.2 — NeoForge
-- Minecraft 26.2 — NeoForge
-- Minecraft 26.3 — NeoForge
-- Minecraft 26.3 — Fabric
-- Minecraft 26.4 — NeoForge
-- Minecraft 26.4 — Fabric
+- Minecraft 1.19.2 - Forge
+- Minecraft 1.20.1 - Forge
+- Minecraft 1.20.1 - Fabric
+- Minecraft 1.21.1 - NeoForge
+- Minecraft 1.21.1 - Fabric
+- Minecraft 1.21.11 - NeoForge
+- Minecraft 1.21.11 - Fabric
+- Minecraft 26.1.2 - NeoForge
+- Minecraft 26.1.2 - Fabric
+- Minecraft 26.2 - NeoForge
+- Minecraft 26.2 - Fabric
+- Minecraft 26.3 - NeoForge
+- Minecraft 26.3 - Fabric
+- Minecraft 26.4 - NeoForge
+- Minecraft 26.4 - Fabric
 
-The addon registers its BuildCraft Guide Book content through `buildcraft.api.v2` and uses loader-native fluid capabilities for platform integration.
+The addon integrates with BuildCraft API v2 and loader-native fluid capabilities.
 
 ## Multi-version build architecture
 
@@ -23,9 +28,9 @@ ITCE mirrors BCCE's current build/source architecture:
 
 - **legacy** build generation — 1.19.2 Forge and 1.20.1 Forge;
 - **modern** build generation — 1.21.1 and 1.21.11 NeoForge;
-- **26.X** build generation — 26.1.2, 26.2, 26.3, 26.4 NeoForge and 26.3, 26.4 Fabric
+- **26.X** build generation — 26.1.2, 26.2, 26.3, 26.4 NeoForge and 26.1.2, 26.2, 26.3, 26.4 Fabric
 
-Each generation has an independent Gradle wrapper, Stonecutter controller and target matrix under `builds/legacy`, `builds/modern`, or `builds/26.X`.
+The two remapped Fabric generations (`fabric-legacy` for 1.20.1 and `fabric-modern` for 1.21.x) use independent Loom/Gradle wrappers. All five generations have an independent Gradle wrapper, Stonecutter controller and target matrix under `builds/legacy`, `builds/modern`, or `builds/26.X`.
 
 Targets are assembled from layered source roots:
 
@@ -40,7 +45,7 @@ This keeps common Iron Tanks gameplay in one place while isolating loader regist
 
 ## Building
 
-All ten targets resolve BCCE automatically. Established Forge/NeoForge targets use BCCE 8.0.26 via Modrinth Maven; Fabric 26.3 uses the SHA-256-pinned 8.0.30 GitHub Release JAR. Both 26.4 targets use the SHA-256-pinned BCCE 8.0.34 release JAR for their own loader.
+All fifteen targets resolve BCCE automatically. Established Forge/NeoForge targets use BCCE 8.0.26 via Modrinth Maven; Fabric 26.3 uses the SHA-256-pinned 8.0.30 GitHub Release JAR. Both 26.4 targets use the SHA-256-pinned BCCE 8.0.34 release JAR for their own loader.
 
 ```bash
 ./build-all.sh
@@ -118,7 +123,7 @@ their per-block storage capacity. They extend the native BCCE `BlockTank` and
   regular stacks. They remain independent from the original fluid storage
   behavior; in particular the Void tank cannot consume adjacent tank fluid.
 
-All ten targets have source-contract regression tests in
+All fifteen targets have source-contract regression tests in
 `scripts/tests/test_tank_parity.py`. These tests do not replace in-game
 GameTests or real server/client smoke tests.
 
@@ -175,12 +180,9 @@ pipeline. **Publishing a GitHub Release** with a tag matching
 1. Source, version, Gradle wrapper, project and token validation.
 2. Pinned localization checkout and parallel builds of `legacy`,
    `modern` and `26.X` generations.
-3. Verification that all ten released JARs contain the exact external
+3. Verification that all fifteen released JARs contain the exact external
    translations, Guide Book language index and original English resources.
-4. **Sequential** publishing of 1.19.2 Forge, 1.20.1 Forge, 1.21.1 NeoForge,
-   1.21.11 NeoForge, 26.1.2 NeoForge, 26.2 NeoForge, 26.3 NeoForge/Fabric and 26.4 NeoForge/Fabric to
-   Modrinth, CurseForge and the GitHub Release, with a
-   60-second gap between Minecraft versions.
+4. **Sequential** publishing of all fifteen targets in Minecraft-version order to Modrinth, CurseForge and the GitHub Release, with a 60-second gap between uploads.
 
 Regular commits/PRs only run `.github/workflows/ci.yml`: they **never publish**.
 A failed build/verification blocks publication. Release targets are declared
@@ -219,3 +221,13 @@ each JAR against the checked-out translation repository.
 ## License
 
 Iron Tanks Community Edition is distributed under the MIT License, preserving the licensing of the original Iron Tanks project. See `LICENSE.txt` and `NOTICE.md`.
+
+## Complete Fabric build matrix
+
+The five added Fabric targets compile against BCCE 8.0.34 GitHub Release JARs with SHA-256 pins. Older Fabric uses official mappings and `remapJar`; 26.x uses the named production JAR. All 30 recipes and 13 tank types retain their original progression, including steel/tungsten alternatives.
+
+```bash
+./build-all.sh buildAndCollect
+```
+
+Use Java 17 for the legacy Fabric build and Java 25 to launch modern Loom (the 1.21.x Java compile/run toolchain is Java 21).

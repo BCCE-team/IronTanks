@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gig",
+    "dgd"
+  ],
+  "key": {
+    "i": {
+      "tag": "irontanks:compat/ingots/gold"
+    },
+    "d": {
+      "tag": "irontanks:compat/gems/diamond"
+    },
+    "g": {
+      "tag": "irontanks:compat/glass_panes"
+    }
+  },
+  "result": {
+    "id": "irontanks:gold_diamond_upgrade"
+  }
+}

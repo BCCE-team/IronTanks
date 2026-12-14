@@ -1,4 +1,4 @@
-"""Regression guards for the ten-target GitHub Release publishing pipeline."""
+"""Regression guards for the fifteen-target GitHub Release publishing pipeline."""
 from __future__ import annotations
 
 import json
@@ -14,13 +14,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from verify_fabric_release_jar import main as verify_fabric_jar
 from source_layout import load_properties, materialize_target
 
-RELEASE_TARGETS = [
-    ('1.19.2', 'forge'), ('1.20.1', 'forge'),
-    ('1.21.1', 'neoforge'), ('1.21.11', 'neoforge'),
-    ('26.1.2', 'neoforge'), ('26.2', 'neoforge'),
-    ('26.3', 'neoforge'), ('26.3', 'fabric'),
-    ('26.4', 'neoforge'), ('26.4', 'fabric'),
-]
+RELEASE_TARGETS = [('1.19.2', 'forge'), ('1.20.1', 'forge'), ('1.20.1', 'fabric'), ('1.21.1', 'neoforge'), ('1.21.1', 'fabric'), ('1.21.11', 'neoforge'), ('1.21.11', 'fabric'), ('26.1.2', 'neoforge'), ('26.1.2', 'fabric'), ('26.2', 'neoforge'), ('26.2', 'fabric'), ('26.3', 'neoforge'), ('26.3', 'fabric'), ('26.4', 'neoforge'), ('26.4', 'fabric')]
 
 
 class ReleaseMatrix(unittest.TestCase):
@@ -41,7 +35,7 @@ class ReleaseMatrix(unittest.TestCase):
                             self.workflow, flags=re.M)
         normalized = [(mc, loader.lower()) for mc, loader in actual]
         self.assertEqual(normalized, RELEASE_TARGETS)
-        self.assertIn("targets: '26.1.2-neoforge,26.2-neoforge,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric'", self.workflow)
+        self.assertIn("targets: '26.1.2-neoforge,26.1.2-fabric,26.2-neoforge,26.2-fabric,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric'", self.workflow)
         self.assertIn('"$loader" == \'fabric\'', self.workflow)
         self.assertIn('scripts/verify_fabric_release_jar.py --jar "$jar" --version "$TAG" --minecraft "$minecraft"', self.workflow)
 
@@ -94,8 +88,8 @@ class FabricReleaseJar(unittest.TestCase):
         self.meta['version'] = f'3.0.4+{self.minecraft}+fabric'
         merged = materialize_target(f'{self.minecraft}-fabric', Path(self._temp.name) / 'merged', load_properties())
         resources = merged / 'src/main/resources/data/irontanks'
-        self.recipes = resources / 'recipe'
-        self.tags = resources / 'tags/item/compat'
+        self.recipes = resources / ('recipes' if self.minecraft == '1.20.1' else 'recipe')
+        self.tags = resources / ('tags/items/compat' if self.minecraft == '1.20.1' else 'tags/item/compat')
 
     def make_jar(self, mutate=None):
         with ZipFile(self.jar, 'w') as jar:
@@ -104,10 +98,10 @@ class FabricReleaseJar(unittest.TestCase):
                 contents = json.loads(file.read_text('utf-8'))
                 if mutate and file.name == 'glass_iron_tank.json':
                     mutate(contents)
-                jar.writestr(f'data/irontanks/recipe/{file.name}', json.dumps(contents))
+                jar.writestr(f'data/irontanks/{self.recipes.name}/{file.name}', json.dumps(contents))
             for file in self.tags.rglob('*.json'):
                 relative = file.relative_to(self.tags).as_posix()
-                jar.write(file, f'data/irontanks/tags/item/compat/{relative}')
+                jar.write(file, f'data/irontanks/tags/{self.tags.parent.name}/compat/{relative}')
 
     def test_valid_fabric_release_passes(self):
         self.make_jar()
@@ -136,6 +130,22 @@ class FabricReleaseJar(unittest.TestCase):
 
 class Fabric264ReleaseJar(FabricReleaseJar):
     minecraft = '26.4'
+
+
+class Fabric1201ReleaseJar(FabricReleaseJar):
+    minecraft = '1.20.1'
+
+class Fabric1211ReleaseJar(FabricReleaseJar):
+    minecraft = '1.21.1'
+
+class Fabric12111ReleaseJar(FabricReleaseJar):
+    minecraft = '1.21.11'
+
+class Fabric2612ReleaseJar(FabricReleaseJar):
+    minecraft = '26.1.2'
+
+class Fabric262ReleaseJar(FabricReleaseJar):
+    minecraft = '26.2'
 
 
 if __name__ == '__main__':

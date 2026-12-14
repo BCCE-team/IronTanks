@@ -228,7 +228,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("tasks.register('stageIronTanksLocalizations', Exec)", shared)
         self.assertIn('outputs.upToDateWhen { false }', shared)
         self.assertIn('scripts/embed_localizations.py', shared)
-        for generation in ('legacy', 'modern', '26.X'):
+        for generation in ('legacy', 'modern', '26.X', 'fabric-legacy', 'fabric-modern'):
             controller = (ROOT / 'builds' / generation / 'stonecutter.gradle.kts').read_text('utf-8')
             self.assertIn('apply(from = rootProject.file("../../build-logic/localizations.gradle"))', controller)
         ci = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
@@ -236,11 +236,11 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn('ref: ${{ needs.validate.outputs.localizations_sha }}', ci)
         self.assertNotIn('Kira-NT/mc-publish', ci)
         self.assertIn('Kira-NT/mc-publish@v3', publish)
-        self.assertEqual(publish.count('uses: Kira-NT/mc-publish@v3'), 8)
+        self.assertEqual(publish.count('uses: Kira-NT/mc-publish@v3'), 15)
         self.assertIn('ref: ${{ needs.metadata.outputs.localizations_sha }}', publish)
         self.assertIn('MODRINTH_DEPENDENCIES:', publish)
         self.assertIn('CURSEFORGE_DEPENDENCIES:', publish)
-        for generation in ('legacy', 'modern', '26.X'):
+        for generation in ('legacy', 'modern', '26.X', 'fabric-legacy', 'fabric-modern'):
             self.assertIn(f'irontanks-release-{generation}', publish)
             self.assertIn(f'builds/{generation}/gradlew', ci)
         for target in ('26.1.2', '26.2', '26.3'):

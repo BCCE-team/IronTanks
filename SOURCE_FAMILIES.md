@@ -1,6 +1,6 @@
 # Iron Tanks build generations and source layout
 
-Iron Tanks Community Edition follows the same multi-generation layout used by BuildCraft Community Edition. The repository has three independent Gradle/Stonecutter builds and one layered source tree.
+Iron Tanks Community Edition follows the same multi-generation layout used by BuildCraft Community Edition. The repository has five independent Gradle/Stonecutter builds and one layered source tree.
 
 ## Build generations
 
@@ -208,4 +208,8 @@ for the configured Minecraft version before Java compilation. Fabric recipes
 and compatibility tags are shared in the Fabric platform layer, while target
 overlays contain loader metadata. The `buildAndCollect` aggregate and its
 `buildAllIncludingFabric` alias build all six 26.X targets. The release
-pipeline covers all ten configured targets.
+pipeline covers all fifteen configured targets.
+
+## Remapped Fabric generations
+
+`fabric-legacy` builds 1.20.1 with Gradle 8.10.2 and Loom 1.8.13; `fabric-modern` builds 1.21.1 and 1.21.11 with Gradle 9.8.1 and Loom Remap 1.18.4. They reuse the legacy/modern source families without changing the existing Forge/NeoForge toolchains. New 26.1.2 and 26.2 Fabric targets use the 26.X generation. Recipe codecs and active resource paths are selected by Minecraft version.

@@ -13,7 +13,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if >=1.21.11 {
 import net.minecraft.world.item.component.TooltipDisplay;
+//? }
 import net.minecraft.world.level.block.Block;
 
 import java.util.List;
@@ -66,8 +68,16 @@ public final class IronTanksItems {
     private IronTanksItems() {}
 
     private static BCRegistryEntry<BlockItem> blockItem(String name, Supplier<? extends TankBlock> block) {
+        //? if >=1.21.11 {
         return RegistryCompat.registerItem(ITEMS, name, () -> new TankBlockItem(block.get(),
             RegistryCompat.itemProperties(new Item.Properties()).useBlockDescriptionPrefix()));
+        //? } else {
+        /*?
+        // BlockItem already delegates hover text to TankBlock on these versions.
+        return RegistryCompat.registerItem(ITEMS, name, () -> new BlockItem(block.get(),
+            RegistryCompat.itemProperties(new Item.Properties())));
+        ?*/
+        //? }
     }
 
     private static BCRegistryEntry<UpgradeItem> upgrade(String name, Supplier<? extends Block> from,
@@ -84,6 +94,7 @@ public final class IronTanksItems {
         ITEMS.register(RegistryBinding.direct());
     }
 
+    //? if >=1.21.11 {
     private static final class TankBlockItem extends BlockItem {
         private final TankBlock tankBlock;
 
@@ -99,4 +110,5 @@ public final class IronTanksItems {
             tankBlock.appendTankTooltip(tooltip);
         }
     }
+    //? }
 }

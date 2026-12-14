@@ -141,11 +141,32 @@ class TargetLayout:
 
     def resolve(self, relative: str | Path) -> Path | None:
         rel = Path(relative)
+        if not self.active_path(rel):
+            return None
         for root in reversed(self.layers):
             path = root / rel
             if path.is_file():
                 return path
         return None
+
+    def active_path(self, relative: str | Path) -> bool:
+        if self.platform != "fabric":
+            return True
+        rel = Path(relative).as_posix()
+        prefix = "src/main/resources/"
+        if not rel.startswith(prefix):
+            return True
+        res = rel[len(prefix):]
+        if res in ("META-INF/mods.toml", "META-INF/neoforge.mods.toml"):
+            return False
+        legacy = self.target == "1.20.1-fabric"
+        plural = ("data/irontanks/recipes/", "data/irontanks/loot_tables/",
+                  "data/irontanks/tags/items/", "data/minecraft/tags/blocks/")
+        singular = ("data/irontanks/recipe/", "data/irontanks/loot_table/",
+                    "data/irontanks/tags/item/", "data/minecraft/tags/block/")
+        if res.startswith(singular if legacy else plural):
+            return False
+        return True
 
     def effective_files(self, relative: str | Path = ".") -> dict[str, Path]:
         """Return the effective tree using shared < family < platform < target precedence."""
@@ -159,12 +180,15 @@ class TargetLayout:
                 if not path.is_file():
                     continue
                 key = path.relative_to(layer).as_posix()
-                result[key] = path
+                if self.active_path(key):
+                    result[key] = path
         return result
 
     def source_candidates(self, relative: str | Path) -> tuple[Path, ...]:
         """Return every physical candidate for one logical path in precedence order."""
         rel = Path(relative)
+        if not self.active_path(rel):
+            return ()
         return tuple(path for layer in self.layers if (path := layer / rel).is_file())
 
 

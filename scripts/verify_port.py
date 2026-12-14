@@ -10,6 +10,8 @@ from pathlib import Path
 
 from source_layout import ROOT, load_properties, materialize_target, target_ids, target_layout
 
+from fabric_port_resources import load_resource_maps, validate_recipe_map
+
 ERRORS: list[str] = []
 
 BLOCK_SPECS = {
@@ -79,6 +81,14 @@ def collect_recipe_tags(value) -> set[str]:
 
 
 def validate_recipe_tags(target: str, resources: Path) -> None:
+    if target.endswith('-fabric'):
+        mc = target.rsplit('-', 1)[0]
+        try:
+            recipes, tags = load_resource_maps(resources, mc)
+            validate_recipe_map(recipes, tags, mc)
+        except (ValueError, KeyError) as exc:
+            fail(f'{target}: {exc}')
+        return
     modern = target.endswith(('neoforge', 'fabric'))
     recipe_dir = resources / ('data/irontanks/recipe' if modern else 'data/irontanks/recipes')
     recipes = sorted(recipe_dir.glob('*.json'))
@@ -180,8 +190,9 @@ def validate_target(target: str, props: dict[str, str]) -> None:
     java_paths = sorted(java_root.rglob('*.java'))
     java_text = '\n'.join(path.read_text(encoding='utf-8') for path in java_paths)
 
-    if len(java_paths) != 14:
-        fail(f'{target}: expected 14 Java sources, found {len(java_paths)}')
+    expected_java = 15 if target.endswith('-fabric') else 14
+    if len(java_paths) != expected_java:
+        fail(f'{target}: expected {expected_java} Java sources, found {len(java_paths)}')
     if 'ct.buildcraft.' in java_text:
         fail(f'{target}: obsolete ct.buildcraft namespace remains')
     if re.search(r'buildcraft\.api\.(?!v2(?:\.|$))', java_text):
@@ -256,7 +267,10 @@ def validate_target(target: str, props: dict[str, str]) -> None:
         float(prop(props, target, 'pack.resource_format')),
         float(prop(props, target, 'pack.data_format')),
     )
-    if target.endswith('fabric'):
+    if target in ('1.20.1-fabric', '1.21.1-fabric'):
+        actual_pack = (pack.get('pack_format'),)
+        expected_pack = (expected_pack[0],)
+    elif target.endswith('fabric'):
         actual_pack = (pack.get('pack_format'), pack.get('min_format'), pack.get('max_format'))
         expected_pack = (expected_pack[0], expected_pack[1], expected_pack[1])
     else:
@@ -268,7 +282,7 @@ def validate_target(target: str, props: dict[str, str]) -> None:
 
     validate_recipe_tags(target, resources)
 
-    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric', '26.4-neoforge', '26.4-fabric'):
+    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric', '26.4-neoforge', '26.4-fabric', '1.21.11-fabric', '26.1.2-fabric', '26.2-fabric'):
         legacy_models = {path.stem for path in (resources / 'assets/irontanks/models/item').glob('*.json')}
         client_items = {path.stem for path in (resources / 'assets/irontanks/items').glob('*.json')}
         if client_items != legacy_models:
@@ -388,10 +402,13 @@ def main() -> None:
     ):
         if prop(props, target, 'buildcraft.sha256') != digest:
             fail(f'{target}: BCCE GitHub Release artifact SHA-256 mismatch')
+    for target, digest in {'1.20.1-fabric': '443f3f6f072620a801a21f013bcc5522ff0afebcd0de472efcf5846372a1f0ec', '1.21.1-fabric': '2b112e06bc8f7fda27a74d86c15898ad0cf9118819283fb2ccda31b530e748d4', '1.21.11-fabric': '755e0c6d79e3bbffcdc34f7b968d62c7866ef97402651de41cab27b986a46c8a', '26.1.2-fabric': 'fd8fab9abd48032399d85639abffb7554878f5a9dc5b3ebaf363c42709146bd4', '26.2-fabric': '7d02eb5b090a0043c6effdd4ccd1eaab474a6dc0ff7cce93066f02bd0b3ef6f3'}.items():
+        if prop(props, target, 'buildcraft.sha256') != digest:
+            fail(f'{target}: incorrect BCCE SHA-256 pin')
     if prop(props, '1.19.2-forge', 'deps.buildcraft.modrinth_project') != 'z3Aj5eOl':
         fail('BCCE Modrinth Maven project ID must remain pinned to z3Aj5eOl')
     for target in target_ids(props):
-        pinned = '8.0.34' if target.startswith('26.4-') else ('8.0.30' if target.endswith('fabric') else '8.0.26')
+        pinned = '8.0.34' if (target.startswith('26.4-') or target.endswith('-fabric') and target != '26.3-fabric') else ('8.0.30' if target.endswith('fabric') else '8.0.26')
         expected = f'{pinned}+{target.replace("-", "+")}'
         if prop(props, target, 'buildcraft.version') != expected:
             fail(f'{target}: BCCE Maven version must be pinned to {expected}')
