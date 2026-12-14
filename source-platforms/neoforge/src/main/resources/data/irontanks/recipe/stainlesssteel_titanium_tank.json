@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gtg",
+    "mgm"
+  ],
+  "key": {
+    "m": "#c:ingots/titanium",
+    "g": "#irontanks:compat/glass_blocks",
+    "t": "irontanks:stainlesssteel_tank"
+  },
+  "result": {
+    "id": "irontanks:titanium_tank"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/titanium"
+      }
+    }
+  ]
+}

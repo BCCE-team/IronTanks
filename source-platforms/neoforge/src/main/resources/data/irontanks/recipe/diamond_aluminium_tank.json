@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " g ",
+    "gtg",
+    "mgm"
+  ],
+  "key": {
+    "m": "#irontanks:compat/ingots/aluminium",
+    "g": "#irontanks:compat/glass_blocks",
+    "t": "irontanks:diamond_tank"
+  },
+  "result": {
+    "id": "irontanks:aluminium_tank"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:or",
+      "values": [
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:tag_empty",
+            "tag": "c:ingots/aluminum"
+          }
+        },
+        {
+          "type": "neoforge:not",
+          "value": {
+            "type": "neoforge:tag_empty",
+            "tag": "c:ingots/aluminium"
+          }
+        }
+      ]
+    }
+  ]
+}

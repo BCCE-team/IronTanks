@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "sgs",
+    "gtg",
+    "sgs"
+  ],
+  "key": {
+    "s": "#c:ingots/silver",
+    "g": "#irontanks:compat/glass_blocks",
+    "t": "irontanks:copper_tank"
+  },
+  "result": {
+    "id": "irontanks:silver_tank"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/silver"
+      }
+    }
+  ]
+}
