@@ -15,7 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-/** Minecraft 26.4 registers renderer factories in the native client registry. */
+/** Minecraft 26.4.1 registers renderer factories in the native client registry. */
 @EventBusSubscriber(modid = IronTanks.MODID, value = Dist.CLIENT)
 public final class IronTanksClientEvents {
     private IronTanksClientEvents() {}

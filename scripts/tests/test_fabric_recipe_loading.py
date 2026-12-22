@@ -246,13 +246,13 @@ class FabricRecipeLoading(unittest.TestCase):
 
 
 class Fabric264RecipeLoading(FabricRecipeLoading):
-    minecraft = '26.4'
+    minecraft = '26.4.1'
 
 
 class NeoForge26XRecipeLoading(unittest.TestCase):
     def test_all_26x_targets_use_strict_codec_and_optional_material_guards(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for mc in ('26.1.2', '26.2', '26.3', '26.4'):
+            for mc in ('26.1.2', '26.2', '26.3', '26.4.1'):
                 with self.subTest(minecraft=mc):
                     root = materialize_target(mc + '-neoforge', Path(tmp) / mc)
                     validate_neoforge_recipes(root / 'src/main/resources', mc)

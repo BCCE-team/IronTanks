@@ -3,7 +3,7 @@ plugins {
     id 'idea'
     id 'eclipse'
     id 'maven-publish'
-    // Match BCCE's 26.4-compatible Loom version for both Fabric targets.
+    // Match BCCE's 26.4.1-compatible Loom version for both Fabric targets.
     id 'net.fabricmc.fabric-loom' version '1.19.7'
 }
 

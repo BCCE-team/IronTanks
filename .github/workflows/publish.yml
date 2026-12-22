@@ -115,7 +115,7 @@ jobs:
             targets: '1.21.1-neoforge,1.21.11-neoforge'
           - generation: 26.X
             java: '25'
-            targets: '26.1.2-neoforge,26.1.2-fabric,26.2-neoforge,26.2-fabric,26.3-neoforge,26.3-fabric,26.4-neoforge,26.4-fabric'
+            targets: '26.1.2-neoforge,26.1.2-fabric,26.2-neoforge,26.2-fabric,26.3-neoforge,26.3-fabric,26.4.1-neoforge,26.4.1-fabric'
           - generation: fabric-legacy
             java: '17'
             targets: '1.20.1-fabric'
@@ -628,18 +628,18 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 26.4-neoforge
+      - name: Wait 1 minute before 26.4.1-neoforge
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
-      - name: Publish 26.4 NeoForge
+      - name: Publish 26.4.1 NeoForge
         uses: Kira-NT/mc-publish@v3
         with:
-          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.4+neoforge.jar
-          name: ${{ github.event.release.tag_name }}+26.4+neoforge
-          version: ${{ github.event.release.tag_name }}+26.4+neoforge
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.4.1+neoforge.jar
+          name: ${{ github.event.release.tag_name }}+26.4.1+neoforge
+          version: ${{ github.event.release.tag_name }}+26.4.1+neoforge
           version-type: release
           loaders: neoforge
-          game-versions: 26.4
+          game-versions: 26.4.1
           game-version-filter: none
           environment: client | server
 
@@ -657,18 +657,18 @@ jobs:
           github-tag: ${{ github.event.release.tag_name }}
           github-changelog: ''
 
-      - name: Wait 1 minute before 26.4-fabric
+      - name: Wait 1 minute before 26.4.1-fabric
         run: sleep "$PUBLISH_DELAY_SECONDS"
 
-      - name: Publish 26.4 Fabric
+      - name: Publish 26.4.1 Fabric
         uses: Kira-NT/mc-publish@v3
         with:
-          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.4+fabric.jar
-          name: ${{ github.event.release.tag_name }}+26.4+fabric
-          version: ${{ github.event.release.tag_name }}+26.4+fabric
+          files: release/IronTanks-Community-Edition-${{ github.event.release.tag_name }}+26.4.1+fabric.jar
+          name: ${{ github.event.release.tag_name }}+26.4.1+fabric
+          version: ${{ github.event.release.tag_name }}+26.4.1+fabric
           version-type: release
           loaders: fabric
-          game-versions: 26.4
+          game-versions: 26.4.1
           game-version-filter: none
           environment: client | server
 

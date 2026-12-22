@@ -378,6 +378,23 @@ def aim_at_tank(rcon, position: str, ground_y: int) -> str:
     return front
 
 
+def click_tank_with_bucket(rcon, position: str, ground_y: int, env: dict[str, str], item: str) -> str:
+    """Supply one real bucket and click the tank with the actual client."""
+    front = aim_at_tank(rcon, position, ground_y)
+    other = EMPTY_BUCKET if item == OIL_BUCKET else OIL_BUCKET
+    rcon(f"clear {PLAYER}")
+    rcon(f"item replace entity {PLAYER} hotbar.0 with {item} 1")
+    if matching_items(rcon, item) != 1 or matching_items(rcon, other) != 0:
+        raise RuntimeError(f"Failed to prepare exactly one {item} at {position}")
+    if not focus_client(env):
+        raise RuntimeError("Minecraft window disappeared before bucket interaction")
+    client_input(env, "key", "--clearmodifiers", "1")
+    # Let both teleport and inventory packets reach the real client before use.
+    time.sleep(1)
+    client_input(env, "click", "3")
+    return front
+
+
 def fill_tanks_with_oil(rcon, origin: tuple[int, int, int], env: dict[str, str],
                         processes: list[subprocess.Popen], check, evidence: list[dict]) -> None:
     """Use real survival-player bucket clicks; never /data merge or synthetic fluid insertion."""
@@ -394,19 +411,7 @@ def fill_tanks_with_oil(rcon, origin: tuple[int, int, int], env: dict[str, str],
         ensure_running(processes)
         check()
         x, y, z = map(int, position.split())
-        front = aim_at_tank(rcon, position, origin[1])
-        # The test owns this disposable player's inventory. Give exactly one
-        # real filled bucket in slot 1 and select it through keyboard input.
-        rcon(f"clear {PLAYER}")
-        rcon(f"item replace entity {PLAYER} hotbar.0 with {OIL_BUCKET} 1")
-        if matching_items(rcon, OIL_BUCKET) != 1 or matching_items(rcon, EMPTY_BUCKET) != 0:
-            raise RuntimeError(f"Failed to prepare one oil bucket for {block} at {position}")
-        if not focus_client(env):
-            raise RuntimeError("Minecraft window disappeared before bucket interaction")
-        client_input(env, "key", "--clearmodifiers", "1")
-        # Let both teleport and inventory packets reach the real client before use.
-        time.sleep(1)
-        client_input(env, "click", "3")
+        front = click_tank_with_bucket(rcon, position, origin[1], env, OIL_BUCKET)
         record = {"position": position, "block": block, "input_mb": BUCKET_MB}
         if block == "irontanks:void_tank":
             # The void tank destroys 80 mB/tick. Observe a real positive oil
@@ -447,6 +452,51 @@ def fill_tanks_with_oil(rcon, origin: tuple[int, int, int], env: dict[str, str],
     if expected != expected_oil(origin):
         raise RuntimeError("Oil interaction fixture disagrees with independent expected snapshot")
     verify_oil(rcon, expected_oil(origin))
+    rcon(f"clear {PLAYER}")
+
+
+def verify_bucket_extraction(rcon, origin: tuple[int, int, int], env: dict[str, str],
+                             processes: list[subprocess.Popen], check, evidence: list[dict]) -> None:
+    """Exercise exact extraction conservation and renewable creative output."""
+    expected = expected_oil(origin)
+    selected = {
+        "irontanks:copper_tank": (1, False),
+        "irontanks:creative_tank": (2, True),
+        "buildcraftfactory:tank": (1, False),
+    }
+    for position, block, _ in fixtures(origin):
+        if block not in selected:
+            continue
+        repeats, renewable = selected[block]
+        for i in range(repeats):
+            before = read_tank(rcon, position)
+            if before != (OIL, BUCKET_MB):
+                raise RuntimeError(f"Expected one bucket in {block} before extraction, got {before!r}")
+            ensure_running(processes)
+            check()
+            front = click_tank_with_bucket(rcon, position, origin[1], env, EMPTY_BUCKET)
+            wait_until(f"empty bucket filled from {block}", lambda: matching_items(rcon, OIL_BUCKET) == 1,
+                       processes, 15, check, poll_interval=0.25)
+            if matching_items(rcon, EMPTY_BUCKET) != 0:
+                raise RuntimeError(f"{block} duplicated the empty bucket during extraction")
+            after = read_tank(rcon, position)
+            wanted = before if renewable else EMPTY_TANK
+            if after != wanted:
+                raise RuntimeError(f"{block} extraction {i + 1}: expected {wanted!r}, found {after!r}")
+            if not execute_passed(rcon(f"execute if block {front} minecraft:air")):
+                raise RuntimeError(f"Oil spilled outside {block} during extraction")
+            evidence.append({"position": position, "block": block, "extraction": i + 1,
+                             "extracted_mb": BUCKET_MB, "remaining_mb": after[1]})
+        if not renewable:
+            # Restore the original persisted specimen using a real oil bucket,
+            # not NBT or a fluid command. Keep rejoin read-only.
+            front = click_tank_with_bucket(rcon, position, origin[1], env, OIL_BUCKET)
+            wait_until(f"refilled {block}", lambda: matching_items(rcon, EMPTY_BUCKET) == 1,
+                       processes, 15, check, poll_interval=0.25)
+            if (matching_items(rcon, OIL_BUCKET) != 0
+                    or not execute_passed(rcon(f"execute if block {front} minecraft:air"))):
+                raise RuntimeError(f"Oil refill did not conserve the bucket and world at {position}")
+    verify_oil(rcon, expected)
     rcon(f"clear {PLAYER}")
     rcon(f"gamemode creative {PLAYER}")
     if not execute_passed(rcon(f"execute if entity @a[name={PLAYER},gamemode=creative]")):
@@ -608,7 +658,7 @@ def start_display(base: Path, env: dict[str, str]) -> subprocess.Popen:
 
 def prepare_graphics(target: str, env: dict[str, str], base: Path) -> None:
     env.update(ALSOFT_DRIVERS="null", LIBGL_ALWAYS_SOFTWARE="1")
-    if not target.startswith(("26.3-", "26.4-")):
+    if not target.startswith(("26.3-", "26.4.1-")):
         return
     icd = next((p for p in (Path("/usr/share/vulkan/icd.d/lvp_icd.x86_64.json"),
                             Path("/usr/share/vulkan/icd.d/lvp_icd.json")) if p.is_file()), None)
@@ -691,7 +741,7 @@ def main(argv=None) -> int:
     env = os.environ.copy()
     server = client = display = None
     result = {"test": "IT16", "target": args.target, "success": False, "joins": 0,
-              "server_restarts": 0, "verified_blocks": [], "bucket_uses": [],
+              "server_restarts": 0, "verified_blocks": [], "bucket_uses": [], "bucket_extractions": [],
               "oil_before_restart": None, "oil_after_restart": None}
     active_logs: list[Path] = []
     origin = None
@@ -758,6 +808,8 @@ def main(argv=None) -> int:
             verify_world(rcon, origin, create=attempt == 1)
             if attempt == 1:
                 fill_tanks_with_oil(rcon, origin, env, [server, client, display], check, result["bucket_uses"])
+                verify_bucket_extraction(rcon, origin, env, [server, client, display], check,
+                                         result["bucket_extractions"])
             else:
                 # No bucket, /setblock or fluid mutation is allowed on rejoin.
                 reloaded = verify_oil(rcon, expected_oil(origin))
@@ -806,7 +858,7 @@ def main(argv=None) -> int:
             archive_latest(server_dir, f"server-{attempt}", base)
             archive_latest(client_dir, f"client-{attempt}", base)
         result["success"] = True
-        print("PASS IT16: real client used oil buckets; tanks and exact oil contents survived server save/restart and rejoin", flush=True)
+        print("PASS IT16: real client filled and drained tanks; exact oil contents survived server save/restart and rejoin", flush=True)
         return 0
     except Exception as exc:
         result["error"] = str(exc)

@@ -2,15 +2,13 @@ package com.indemnity83.irontanks.client;
 
 import buildcraft.factory.client.render.RenderTank;
 import buildcraft.factory.tile.TileTank;
+import buildcraft.lib.platform.client.PlatformClientRegistration;
 import com.indemnity83.irontanks.common.registry.IronTanksBlockEntities;
 import net.fabricmc.api.ClientModInitializer;
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
-/** Client-only Fabric 26.4 renderer registration. */
+/** Client-only Fabric 26.4.1 renderer registration. */
 public final class IronTanksClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
@@ -21,7 +19,7 @@ public final class IronTanksClient implements ClientModInitializer {
     }
 
     private static void registerTankRenderer(BlockEntityType<? extends TileTank> type) {
-        // Minecraft 26.4 stores renderer factories in a native client registry.
+        // Minecraft 26.4.1 stores renderer factories in a native client registry.
         // Registry values must be distinct objects even when they create the same renderer.
         BlockEntityRendererProvider<TileTank, RenderTank.TankRenderState> factory =
             new BlockEntityRendererProvider<>() {
@@ -30,8 +28,6 @@ public final class IronTanksClient implements ClientModInitializer {
                     return new RenderTank(context);
                 }
             };
-        BlockEntityRenderers.<TileTank, RenderTank.TankRenderState>register(
-            (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
-            type, factory);
+        PlatformClientRegistration.renderers().registerBlockEntityRenderer(type, factory);
     }
 }

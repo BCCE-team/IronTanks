@@ -3,7 +3,7 @@
   "id": "irontanks",
   "version": "${version}",
   "name": "Iron Tanks Community Edition",
-  "description": "Extended BuildCraft Community Edition tanks for Minecraft 26.4 Fabric",
+  "description": "Extended BuildCraft Community Edition tanks for Minecraft 26.4.1 Fabric",
   "authors": [
     "indemnity83",
     "Iron Tanks Community Edition contributors"
@@ -19,15 +19,15 @@
     ]
   },
   "depends": {
-    "minecraft": "26.4",
+    "minecraft": "26.4.1",
     "java": ">=25",
     "fabricloader": ">=0.20.1",
-    "fabric-api": ">=0.169.3",
-    "buildcraftlib": ">=8.0.34",
+    "fabric-api": ">=0.170.0",
+    "buildcraftlib": ">=8.0.35",
     "buildcraftcore": "*",
     "buildcraftfactory": "*"
   },
   "custom": {
-    "irontanks:target": "26.4-fabric"
+    "irontanks:target": "26.4.1-fabric"
   }
 }

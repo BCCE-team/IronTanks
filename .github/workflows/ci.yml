@@ -38,6 +38,14 @@ jobs:
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
+      - name: Checkout pinned localizations for effective translation coverage
+        uses: actions/checkout@v4
+        with:
+          repository: BCCE-team/Localizations
+          ref: ${{ steps.localizations.outputs.sha }}
+          path: build/external/localizations
+          persist-credentials: false
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -81,6 +89,12 @@ jobs:
           python -m unittest discover -s scripts/tests -p test_all_fabric_resources.py -v
           python -m unittest discover -s scripts/tests -p test_fabric_gradle_resource_dependencies.py -v
           python -m unittest discover -s scripts/tests -p test_release_publish_matrix.py -v
+          python -m unittest discover -s scripts/tests -p test_fabric_release_namespace.py -v
+
+      - name: Verify translation key coverage in effective resources
+        env:
+          IRONTANKS_LOCALIZATIONS_DIR: build/external/localizations
+        run: python -m unittest discover -s scripts/tests -p test_effective_translation_keys.py -v
 
   build:
     name: Build ${{ matrix.generation }} targets
@@ -220,7 +234,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xdotool x11-utils libgl1-mesa-dri libglx-mesa0 flite1-dev
           case "$STONECUTTER_TARGET" in
-            26.3-*|26.4-*) sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-tools ;;
+            26.3-*|26.4.1-*) sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-tools ;;
           esac
 
       - name: Compile the selected target and warm dependency/remapping caches
@@ -231,7 +245,7 @@ jobs:
           bash ./gradlew --no-daemon --console=plain --stacktrace --no-parallel --max-workers=1 \
             ":$STONECUTTER_TARGET:classes"
 
-      - name: IT16 real server, graphical client join, tank persistence and rejoin
+      - name: IT16 real server, graphical client join, tank filling, extraction, persistence and rejoin
         shell: bash
         run: |
           set -euo pipefail

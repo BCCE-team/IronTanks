@@ -153,7 +153,7 @@ def main() -> None:
         if not (ROOT / name).is_file():
             fail(f"missing build orchestrator {name}")
 
-    required_targets = set(('1.19.2-forge', '1.20.1-forge', '1.21.1-neoforge', '1.21.11-neoforge', '26.1.2-neoforge', '26.1.2-fabric', '26.2-neoforge', '26.2-fabric', '26.3-neoforge', '26.3-fabric', '26.4-neoforge', '26.4-fabric', '1.20.1-fabric', '1.21.1-fabric', '1.21.11-fabric'))
+    required_targets = set(('1.19.2-forge', '1.20.1-forge', '1.21.1-neoforge', '1.21.11-neoforge', '26.1.2-neoforge', '26.1.2-fabric', '26.2-neoforge', '26.2-fabric', '26.3-neoforge', '26.3-fabric', '26.4.1-neoforge', '26.4.1-fabric', '1.20.1-fabric', '1.21.1-fabric', '1.21.11-fabric'))
     if set(targets) != required_targets:
         fail(f"production target matrix mismatch: {targets}")
 

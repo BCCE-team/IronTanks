@@ -19,7 +19,7 @@ from source_layout import load_properties, materialize_target, target_ids
 from verify_port import BLOCK_SPECS
 
 PACKAGE = 'com/indemnity83/irontanks'
-TARGETS = ('1.19.2-forge', '1.20.1-forge', '1.21.1-neoforge', '1.21.11-neoforge', '26.1.2-neoforge', '26.1.2-fabric', '26.2-neoforge', '26.2-fabric', '26.3-neoforge', '26.3-fabric', '26.4-neoforge', '26.4-fabric', '1.20.1-fabric', '1.21.1-fabric', '1.21.11-fabric')
+TARGETS = ('1.19.2-forge', '1.20.1-forge', '1.21.1-neoforge', '1.21.11-neoforge', '26.1.2-neoforge', '26.1.2-fabric', '26.2-neoforge', '26.2-fabric', '26.3-neoforge', '26.3-fabric', '26.4.1-neoforge', '26.4.1-fabric', '1.20.1-fabric', '1.21.1-fabric', '1.21.11-fabric')
 SPECIALS = {'VOID_TANK', 'CREATIVE_TANK'}
 
 
@@ -45,8 +45,8 @@ class OriginalTankContracts(unittest.TestCase):
         for target in TARGETS:
             with self.subTest(target=target):
                 prefix = f'target.{target}.'
-                expected_version = '8.0.34' if (target.startswith('26.4-') or target.endswith('-fabric') and target != '26.3-fabric') else ('8.0.30' if target.endswith('-fabric') else '8.0.26')
-                expected_range = f'>={expected_version}' if target.endswith('-fabric') else ('[8.0.34,)' if target.startswith('26.4-') else '[8.0.24,)')
+                expected_version = '8.0.35'
+                expected_range = f'>={expected_version}' if target.endswith('-fabric') else f'[{expected_version},)'
                 self.assertEqual(self.config[prefix+'buildcraft.version'],
                                  expected_version + '+' + target.replace('-', '+'))
                 self.assertEqual(self.config[prefix+'buildcraft.version_range'], expected_range)
@@ -285,15 +285,26 @@ class OriginalTankContracts(unittest.TestCase):
         self.assertIn('verifyBCCEFabricArtifact', gradle)
         self.assertNotIn('irontanksBCCE263FabricJar', gradle)
         expected_sha = {
-            '26.3-fabric': '38b3ebdb7bf0b1f2b145fd82ce23604c123d0c5e5e1e50b8206b81a6e888ae51',
-            '26.4-fabric': '4f52258688bfd2a811979d16b59fffc96f7bf49120dbabc0ccd0971cd04980f9',
+            '1.20.1-fabric':
+                '35662a49cef882b3afa016afda7b970829b438825c0e17ad842f91b98780416e',
+            '1.21.1-fabric':
+                '900dd3d0c89df5d42942069098234a083393cae934b89f9a8923558e3ac2b135',
+            '1.21.11-fabric':
+                '60d926809f738e36ae5d06c2d3a1a888e4b7dcaaa4798dd2c5024b6a84149131',
+            '26.1.2-fabric':
+                'a46746d19a28083b585b764808600d541dc4063b583644c862334bc2b757a942',
+            '26.2-fabric':
+                '37f9ac93943f6acc4c348b1d50d3fab3b33644f8ae960eefc6aaa5000afb9dc3',
+            '26.3-fabric':
+                '759d2d0ea9328f8e10fca3b5bcd9c928276f2b16bacf4f47cd260460d51756a0',
+            '26.4.1-fabric':
+                '542529a184b97d4f702f95356c43b80d67435f217b9e53eb91f17335974a62a6',
         }
-        expected_sha.update({'1.20.1-fabric': '443f3f6f072620a801a21f013bcc5522ff0afebcd0de472efcf5846372a1f0ec', '1.21.1-fabric': '2b112e06bc8f7fda27a74d86c15898ad0cf9118819283fb2ccda31b530e748d4', '1.21.11-fabric': '755e0c6d79e3bbffcdc34f7b968d62c7866ef97402651de41cab27b986a46c8a', '26.1.2-fabric': 'fd8fab9abd48032399d85639abffb7554878f5a9dc5b3ebaf363c42709146bd4', '26.2-fabric': '7d02eb5b090a0043c6effdd4ccd1eaab474a6dc0ff7cce93066f02bd0b3ef6f3'})
         self.assertEqual(self.config[f'target.{target}.buildcraft.sha256'], expected_sha[target])
 
     def test_264_neoforge_uses_client_renderer_registry(self):
         path = 'client/IronTanksClientEvents.java'
-        current = self.java('26.4-neoforge', path)
+        current = self.java('26.4.1-neoforge', path)
         previous = self.java('26.3-neoforge', path)
         self.assertIn('registerRenderers(RegisterEvent event)', current)
         self.assertIn('ClientRegistries.BLOCK_ENTITY_RENDERER', current)

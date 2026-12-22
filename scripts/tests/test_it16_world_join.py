@@ -32,7 +32,9 @@ class MatrixTests(unittest.TestCase):
         rows = {row['target']: row for row in it16.matrix()['include']}
         self.assertEqual(rows['1.20.1-fabric']['java'], '17')
         self.assertEqual(rows['1.21.1-fabric']['java'], '21\n25')
-        self.assertEqual(rows['26.4-neoforge']['java'], '25')
+        for loader in ('neoforge', 'fabric'):
+            self.assertEqual(rows[f'26.4.1-{loader}']['java'], '25')
+            self.assertNotIn(f'26.4-{loader}', rows)
 
     def test_workflow_uses_real_blocking_matrix_and_uploads_diagnostics(self):
         ci = (ROOT / '.github/workflows/ci.yml').read_text('utf-8')
@@ -40,6 +42,7 @@ class MatrixTests(unittest.TestCase):
         self.assertIn('matrix: ${{ fromJSON(needs.validate.outputs.it16_matrix) }}', job)
         self.assertIn('python scripts/ci-it16-world-join.py --target "$STONECUTTER_TARGET"', job)
         self.assertIn('test_it16_world_join.py', ci)
+        self.assertIn('26.3-*|26.4.1-*', job)
         self.assertIn('if: always()', job)
         self.assertIn('/result.json', job)
         self.assertIn('/client/crash-reports/**', job)
@@ -475,6 +478,36 @@ class OilProbeTests(unittest.TestCase):
             with self.assertRaisesRegex(TimeoutError, 'actual oil entered void tank'):
                 it16.fill_tanks_with_oil(world, origin, {}, [], lambda: None, [])
 
+    def test_normal_conserves_oil_and_creative_is_renewable(self):
+        origin = (0, -60, 0)
+        world = OilWorld(origin)
+        world.state.update(it16.expected_oil(origin))
+        evidence = []
+        with patch.object(it16, 'focus_client', return_value=True), \
+             patch.object(it16, 'client_input', side_effect=world.input), \
+             patch.object(it16.time, 'sleep'):
+            it16.verify_bucket_extraction(world, origin, {}, [], lambda: None, evidence)
+        self.assertEqual(world.state, it16.expected_oil(origin))
+        self.assertEqual(world.clicks, 6)
+        self.assertEqual([(e['block'], e['remaining_mb']) for e in evidence], [
+            ('irontanks:copper_tank', 0), ('irontanks:creative_tank', 1000),
+            ('irontanks:creative_tank', 1000), ('buildcraftfactory:tank', 0),
+        ])
+        self.assertFalse(any(c.startswith('data merge ') or c.startswith('data modify ') for c in world.calls))
+
+    def test_creative_that_loses_fluid_and_normal_that_duplicates_are_rejected(self):
+        origin = (0, -60, 0)
+        for block, remain in [('irontanks:creative_tank', False), ('irontanks:copper_tank', True)]:
+            world = OilWorld(origin)
+            world.state.update(it16.expected_oil(origin))
+            world.extraction_overrides[block] = remain
+            with self.subTest(block=block), \
+                 patch.object(it16, 'focus_client', return_value=True), \
+                 patch.object(it16, 'client_input', side_effect=world.input), \
+                 patch.object(it16.time, 'sleep'), \
+                 self.assertRaisesRegex(RuntimeError, f'{block} extraction 1: expected'):
+                it16.verify_bucket_extraction(world, origin, {}, [], lambda: None, [])
+
     def test_rejoin_only_reads_oil_and_does_not_fill_again(self):
         source = (ROOT / 'scripts/ci-it16-world-join.py').read_text('utf-8')
         self.assertIn('if attempt == 1:\n                fill_tanks_with_oil(', source)
@@ -495,6 +528,7 @@ class OilWorld:
         self.clicks = 0
         self.transient = None
         self.skip_void = False
+        self.extraction_overrides = {}
 
     def __call__(self, command):
         self.calls.append(command)
@@ -533,8 +567,9 @@ class OilWorld:
             return ('Found 1 matching item(s) on player IT16_Tester' if self.inventory == tokens[2]
                     else 'No items were found on player IT16_Tester')
         if tokens[:3] == ['item', 'replace', 'entity']:
-            assert tokens[4:] == ['hotbar.0', 'with', it16.OIL_BUCKET, '1']
-            self.inventory = it16.OIL_BUCKET
+            assert tokens[4:6] == ['hotbar.0', 'with'] and tokens[7:] == ['1']
+            assert tokens[6] in (it16.OIL_BUCKET, it16.EMPTY_BUCKET)
+            self.inventory = tokens[6]
             return 'Replaced slot'
         raise AssertionError(f'Unexpected command {command}')
 
@@ -542,8 +577,15 @@ class OilWorld:
         if args == ('key', '--clearmodifiers', '1'):
             return ''
         assert args == ('click', '3')
-        assert self.inventory == it16.OIL_BUCKET
         self.clicks += 1
+        if self.inventory == it16.EMPTY_BUCKET:
+            block = self.blocks[self.target]
+            assert self.state[self.target] == (it16.OIL, 1000)
+            self.inventory = it16.OIL_BUCKET
+            if not self.extraction_overrides.get(block, block == 'irontanks:creative_tank'):
+                self.state[self.target] = it16.EMPTY_TANK
+            return ''
+        assert self.inventory == it16.OIL_BUCKET
         self.inventory = it16.EMPTY_BUCKET
         if self.blocks[self.target] == 'irontanks:void_tank':
             if not self.skip_void:

@@ -1,7 +1,7 @@
 """Guard the canonical BCCE 26.X Fabric GitHub release dependency.
 
 The Modrinth Maven version ID used by the 3.0.5 release was not resolvable
-on a clean GitHub Actions runner. The authoritative 8.0.30 Fabric JAR is
+on a clean GitHub Actions runner. The authoritative 8.0.35 Fabric JAR is
 available on the upstream BuildCraft GitHub Release instead.
 """
 from pathlib import Path
@@ -15,8 +15,8 @@ CONFIG = (ROOT / 'builds/26.X/targets.properties').read_text(encoding='utf-8')
 
 class FabricBuildCraftDependency(unittest.TestCase):
     def test_release_version_matches_upstream_release_asset(self):
-        self.assertIn('target.26.3-fabric.buildcraft.version=8.0.30+26.3+fabric', CONFIG)
-        self.assertIn('target.26.4-fabric.buildcraft.version=8.0.34+26.4+fabric', CONFIG)
+        self.assertIn('target.26.3-fabric.buildcraft.version=8.0.35+26.3+fabric', CONFIG)
+        self.assertIn('target.26.4.1-fabric.buildcraft.version=8.0.35+26.4.1+fabric', CONFIG)
         self.assertIn("bcceReleaseTag = bcceExpectedVersion.tokenize('+').first()", GRADLE)
         self.assertIn('"${bcceReleaseTag}+${minecraftVersion}+fabric"', GRADLE)
         self.assertIn('artifact "[revision]/BuildCraft-Community-Edition-[revision]+${minecraftVersion}+fabric.[ext]"', GRADLE)
@@ -36,8 +36,8 @@ class FabricBuildCraftDependency(unittest.TestCase):
     def test_exact_upstream_sha256_is_verified_before_compilation(self):
         sha = re.search(r'^target\.26\.3-fabric\.buildcraft\.sha256=([a-f0-9]{64})$', CONFIG, flags=re.M)
         self.assertIsNotNone(sha)
-        self.assertEqual(sha.group(1), '38b3ebdb7bf0b1f2b145fd82ce23604c123d0c5e5e1e50b8206b81a6e888ae51')
-        self.assertIn('target.26.4-fabric.buildcraft.sha256=4f52258688bfd2a811979d16b59fffc96f7bf49120dbabc0ccd0971cd04980f9', CONFIG)
+        self.assertEqual(sha.group(1), '759d2d0ea9328f8e10fca3b5bcd9c928276f2b16bacf4f47cd260460d51756a0')
+        self.assertIn('target.26.4.1-fabric.buildcraft.sha256=542529a184b97d4f702f95356c43b80d67435f217b9e53eb91f17335974a62a6', CONFIG)
         self.assertIn("MessageDigest.getInstance('SHA-256')", GRADLE)
         self.assertIn('actualSha256 != bcceExpectedSha256', GRADLE)
         self.assertIn('json.version != bcceExpectedVersion', GRADLE)

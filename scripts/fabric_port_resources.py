@@ -6,7 +6,7 @@ import json
 from itertools import product
 from pathlib import Path
 
-FABRIC_VERSIONS = ('1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4')
+FABRIC_VERSIONS = ('1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4.1')
 OPTIONAL = {'silver', 'aluminum', 'aluminium', 'stainless_steel', 'stainlesssteel', 'steel',
             'titanium', 'tungsten_steel', 'tungstensteel', 'tungsten'}
 

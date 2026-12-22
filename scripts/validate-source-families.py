@@ -41,8 +41,8 @@ def main() -> None:
 
     # Only native renderer registration needs target-specific Java overrides.
     allowed_overrides = {
-        '26.4-fabric': {'client/IronTanksClient.java'},
-        '26.4-neoforge': {'client/IronTanksClientEvents.java'},
+        '26.4.1-fabric': {'client/IronTanksClient.java'},
+        '26.4.1-neoforge': {'client/IronTanksClientEvents.java'},
     }
     package = 'src/main/java/com/indemnity83/irontanks/'
     for overlay in overlays.iterdir():

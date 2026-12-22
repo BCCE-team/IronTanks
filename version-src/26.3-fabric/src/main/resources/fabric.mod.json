@@ -16,7 +16,7 @@
     "java": ">=25",
     "fabricloader": ">=0.19.5",
     "fabric-api": ">=0.163.0",
-    "buildcraftlib": ">=8.0.30",
+    "buildcraftlib": ">=8.0.35",
     "buildcraftcore": "*",
     "buildcraftfactory": "*"
   },

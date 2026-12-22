@@ -217,7 +217,7 @@ def validate_target(target: str, props: dict[str, str]) -> None:
     ):
         if required not in java_text:
             fail(f'{target}: missing required port behavior {required!r}')
-    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.4-neoforge'):
+    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.4.1-neoforge'):
         if 'Capabilities.Fluid.BLOCK' not in java_text or 'TransferInterop.exportFluids' not in java_text:
             fail(f'{target}: NeoForge resource fluid capability bridge is missing')
         if 'EventBusSubscriber.Bus.MOD' in java_text or 'bus = EventBusSubscriber.Bus.MOD' in java_text:
@@ -289,7 +289,7 @@ def validate_target(target: str, props: dict[str, str]) -> None:
 
     validate_recipe_tags(target, resources)
 
-    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric', '26.4-neoforge', '26.4-fabric', '1.21.11-fabric', '26.1.2-fabric', '26.2-fabric'):
+    if target in ('1.21.11-neoforge', '26.1.2-neoforge', '26.2-neoforge', '26.3-neoforge', '26.3-fabric', '26.4.1-neoforge', '26.4.1-fabric', '1.21.11-fabric', '26.1.2-fabric', '26.2-fabric'):
         legacy_models = {path.stem for path in (resources / 'assets/irontanks/models/item').glob('*.json')}
         client_items = {path.stem for path in (resources / 'assets/irontanks/items').glob('*.json')}
         if client_items != legacy_models:
@@ -408,25 +408,35 @@ def main() -> None:
     props = load_properties()
     if prop(props, '1.19.2-forge', 'mod.license') != 'MIT':
         fail('ITCE must preserve the original MIT license')
-    if prop(props, '26.3-fabric', 'buildcraft.sha256') != '38b3ebdb7bf0b1f2b145fd82ce23604c123d0c5e5e1e50b8206b81a6e888ae51':
-        fail('Fabric 26.3 BCCE GitHub Release artifact must be pinned to its published SHA-256')
-    for target, digest in (
-        ('26.4-fabric', '4f52258688bfd2a811979d16b59fffc96f7bf49120dbabc0ccd0971cd04980f9'),
-        ('26.4-neoforge', '275fc4187b3077b3a09c1fa14de8852c605b18f85ccabc03965ab79b0ca73b75'),
-    ):
-        if prop(props, target, 'buildcraft.sha256') != digest:
-            fail(f'{target}: BCCE GitHub Release artifact SHA-256 mismatch')
-    for target, digest in {'1.20.1-fabric': '443f3f6f072620a801a21f013bcc5522ff0afebcd0de472efcf5846372a1f0ec', '1.21.1-fabric': '2b112e06bc8f7fda27a74d86c15898ad0cf9118819283fb2ccda31b530e748d4', '1.21.11-fabric': '755e0c6d79e3bbffcdc34f7b968d62c7866ef97402651de41cab27b986a46c8a', '26.1.2-fabric': 'fd8fab9abd48032399d85639abffb7554878f5a9dc5b3ebaf363c42709146bd4', '26.2-fabric': '7d02eb5b090a0043c6effdd4ccd1eaab474a6dc0ff7cce93066f02bd0b3ef6f3'}.items():
+    pinned_release_sha256 = {
+        '1.20.1-fabric':
+            '35662a49cef882b3afa016afda7b970829b438825c0e17ad842f91b98780416e',
+        '1.21.1-fabric':
+            '900dd3d0c89df5d42942069098234a083393cae934b89f9a8923558e3ac2b135',
+        '1.21.11-fabric':
+            '60d926809f738e36ae5d06c2d3a1a888e4b7dcaaa4798dd2c5024b6a84149131',
+        '26.1.2-fabric':
+            'a46746d19a28083b585b764808600d541dc4063b583644c862334bc2b757a942',
+        '26.2-fabric':
+            '37f9ac93943f6acc4c348b1d50d3fab3b33644f8ae960eefc6aaa5000afb9dc3',
+        '26.3-fabric':
+            '759d2d0ea9328f8e10fca3b5bcd9c928276f2b16bacf4f47cd260460d51756a0',
+        '26.4.1-fabric':
+            '542529a184b97d4f702f95356c43b80d67435f217b9e53eb91f17335974a62a6',
+        '26.4.1-neoforge':
+            'fef2f1b8365a64d47701ffcf645d4f64a0a58b9a0a96846887280aad5d0a61a9',
+    }
+    for target, digest in pinned_release_sha256.items():
         if prop(props, target, 'buildcraft.sha256') != digest:
             fail(f'{target}: incorrect BCCE SHA-256 pin')
     if prop(props, '1.19.2-forge', 'deps.buildcraft.modrinth_project') != 'z3Aj5eOl':
         fail('BCCE Modrinth Maven project ID must remain pinned to z3Aj5eOl')
     for target in target_ids(props):
-        pinned = '8.0.34' if (target.startswith('26.4-') or target.endswith('-fabric') and target != '26.3-fabric') else ('8.0.30' if target.endswith('fabric') else '8.0.26')
+        pinned = '8.0.35'
         expected = f'{pinned}+{target.replace("-", "+")}'
         if prop(props, target, 'buildcraft.version') != expected:
             fail(f'{target}: BCCE Maven version must be pinned to {expected}')
-        min_version = f'>={pinned}' if target.endswith('fabric') else ('[8.0.34,)' if target.startswith('26.4-') else '[8.0.24,)')
+        min_version = f'>={pinned}' if target.endswith('-fabric') else f'[{pinned},)'
         if prop(props, target, 'buildcraft.version_range') != min_version:
             fail(f'{target}: incorrect minimum BCCE version; expected {min_version}')
 

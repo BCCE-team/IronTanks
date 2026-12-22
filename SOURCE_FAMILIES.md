@@ -34,8 +34,8 @@ Targets:
 - `26.2-neoforge`
 - `26.3-neoforge`
 - `26.3-fabric`
-- `26.4-neoforge`
-- `26.4-fabric`
+- `26.4.1-neoforge`
+- `26.4.1-fabric`
 
 Build root: `builds/26.X`
 
@@ -77,8 +77,8 @@ version-src/
 ├─ 26.2-neoforge/               pack metadata
 ├─ 26.3-neoforge/               pack metadata
 ├─ 26.3-fabric/                 pack and mod metadata
-├─ 26.4-neoforge/               pack metadata and client renderer registry
-└─ 26.4-fabric/                 pack and mod metadata
+├─ 26.4.1-neoforge/               pack metadata and client renderer registry
+└─ 26.4.1-fabric/                 pack and mod metadata
 ```
 
 Each target is materialized as:
@@ -161,12 +161,10 @@ python scripts/verify_port.py
 Established Forge/NeoForge targets resolve BCCE from Modrinth Maven. The shared configuration pins the BCCE Modrinth project ID, while each target pins its exact version number:
 
 ```text
-maven.modrinth:z3Aj5eOl:8.0.26+<minecraft>+<loader>
+maven.modrinth:z3Aj5eOl:8.0.35+<minecraft>+<loader>
 ```
 
-Forge targets pass the dependency through `fg.deobf(...)`; NeoForge targets use the normal ModDevGradle `implementation` configuration. No locally staged BCCE jar is required. These targets require BCCE `[8.0.24,)` at runtime and build against `8.0.26`.
-Fabric 26.3 uses the exact GitHub Release 8.0.30 JAR; both 26.4 targets
-use the exact GitHub Release 8.0.34 JAR, with SHA-256 verification.
+Forge targets pass the dependency through `fg.deobf(...)`; NeoForge targets use the normal ModDevGradle `implementation` configuration. No locally staged BCCE jar is required. All targets require BCCE 8.0.35 or newer. Fabric and 26.4.1 NeoForge use exact GitHub Release 8.0.35 JARs with SHA-256 verification.
 
 ## Normal tank contract
 
@@ -180,7 +178,7 @@ The shared behavior contract is checked in `scripts/tests/test_tank_parity.py`.
 
 ## Fabric 26.X targets
 
-The `26.3-fabric` and `26.4-fabric` nodes use `source-platforms/fabric`,
+The `26.3-fabric` and `26.4.1-fabric` nodes use `source-platforms/fabric`,
 a small platform adapter to the real Fabric 26.X BCCE implementation. It retains all 14
 classes, 13 tank types, 14 upgrades, 30 recipes, loot, models and Guide Book
 pages from the existing 26.X NeoForge target.
@@ -200,7 +198,7 @@ Run:
 
 ```
 cd builds/26.X
-./gradlew :26.3-fabric:buildAndCollect :26.4-fabric:buildAndCollect
+./gradlew :26.3-fabric:buildAndCollect :26.4.1-fabric:buildAndCollect
 ```
 
 The build verifies that the fetched BCCE JAR declares Fabric `buildcraftlib`

@@ -17,8 +17,8 @@ Unofficial community-maintained port of Iron Tanks for BuildCraft Community Edit
 - Minecraft 26.2 - Fabric
 - Minecraft 26.3 - NeoForge
 - Minecraft 26.3 - Fabric
-- Minecraft 26.4 - NeoForge
-- Minecraft 26.4 - Fabric
+- Minecraft 26.4.1 - NeoForge
+- Minecraft 26.4.1 - Fabric
 
 The addon integrates with BuildCraft API v2 and loader-native fluid capabilities.
 
@@ -28,7 +28,7 @@ ITCE mirrors BCCE's current build/source architecture:
 
 - **legacy** build generation — 1.19.2 Forge and 1.20.1 Forge;
 - **modern** build generation — 1.21.1 and 1.21.11 NeoForge;
-- **26.X** build generation — 26.1.2, 26.2, 26.3, 26.4 NeoForge and 26.1.2, 26.2, 26.3, 26.4 Fabric
+- **26.X** build generation — 26.1.2, 26.2, 26.3, 26.4.1 NeoForge and 26.1.2, 26.2, 26.3, 26.4.1 Fabric
 
 The two remapped Fabric generations (`fabric-legacy` for 1.20.1 and `fabric-modern` for 1.21.x) use independent Loom/Gradle wrappers. All five generations have an independent Gradle wrapper, Stonecutter controller and target matrix under `builds/legacy`, `builds/modern`, or `builds/26.X`.
 
@@ -45,7 +45,7 @@ This keeps common Iron Tanks gameplay in one place while isolating loader regist
 
 ## Building
 
-All fifteen targets resolve BCCE automatically. Established Forge/NeoForge targets use BCCE 8.0.26 via Modrinth Maven; Fabric 26.3 uses the SHA-256-pinned 8.0.30 GitHub Release JAR. Both 26.4 targets use the SHA-256-pinned BCCE 8.0.34 release JAR for their own loader.
+All fifteen targets resolve BCCE 8.0.35 automatically. Established Forge and NeoForge targets use Modrinth Maven; Fabric and 26.4.1 NeoForge use exact GitHub Release JARs with SHA-256 verification.
 
 ```bash
 ./build-all.sh
@@ -68,9 +68,9 @@ cd builds/26.X
 ./gradlew buildAndCollect
 ```
 
-Established Forge/NeoForge targets require BCCE 8.0.24 or newer. Fabric 26.3 requires 8.0.30 or newer; both 26.4 targets require 8.0.34 or newer.
+All fifteen targets require BCCE 8.0.35 or newer.
 
-### Build Minecraft 26.4
+### Build Minecraft 26.4.1
 
 **Java 25**, Gradle 9.8.1 and network access to the dependency repositories and GitHub Releases are required. No local BCCE build, path flag or manual JAR installation is necessary for the development compile:
 
@@ -78,10 +78,10 @@ On Windows, install JDK 25 if it is not already installed: `winget install --id 
 
 ```bash
 cd /path/to/IronTanks/builds/26.X
-./gradlew :26.4-fabric:buildAndCollect :26.4-neoforge:buildAndCollect
+./gradlew :26.4.1-fabric:buildAndCollect :26.4.1-neoforge:buildAndCollect
 ```
 
-The 26.4 Fabric and NeoForge targets resolve their exact upstream GitHub Release asset and verify its SHA-256 before compilation. Fabric also validates the Minecraft version and loader metadata. The 26.4 NeoForge client overlay registers renderer factories in the new native client registry.
+The 26.4.1 Fabric and NeoForge targets resolve their exact upstream GitHub Release asset and verify its SHA-256 before compilation. Fabric also validates the Minecraft version and loader metadata. The 26.4.1 NeoForge client overlay registers renderer factories in the new native client registry.
 
 **Fabric 26.X crafting recipes:** Both Fabric targets keep the same 30 shaped recipes
 and original inputs/results, but route alternative glass/common-material tags
@@ -235,7 +235,9 @@ be consumed and exactly one empty bucket to be returned. The native tank data
 must contain exactly 1,000 mB of `buildcraftenergy:oil` per bucket (including the
 creative tank and original BuildCraft tank). The upper iron tank deposits its
 bucket into the lower tank, so the stack stores 2,000 mB in total. The void tank
-must first receive oil and then discard it. No test writes fluid NBT directly.
+must first receive oil and then discard it. The client also extracts and refills
+ordinary Iron Tanks and BuildCraft tanks, and takes two buckets from the Creative
+tank without reducing its stored oil. No test writes fluid NBT directly.
 After a stable session, the server saves and stops cleanly, restarts the same
 world and the actual client joins again. The existing tanks and exact oil
 contents must still be present, without recreating or refilling them. Both
@@ -270,7 +272,7 @@ Iron Tanks Community Edition is distributed under the MIT License, preserving th
 
 ## Complete Fabric build matrix
 
-The five added Fabric targets compile against BCCE 8.0.34 GitHub Release JARs with SHA-256 pins. Older Fabric uses official mappings and `remapJar`; 26.x uses the named production JAR. All 30 recipes and 13 tank types retain their original progression, including steel/tungsten alternatives.
+All seven Fabric targets compile against BCCE 8.0.35 GitHub Release JARs with SHA-256 pins. Older Fabric uses official mappings and `remapJar`; 26.x uses the named production JAR. All 30 recipes and 13 tank types retain their original progression, including steel/tungsten alternatives.
 
 ```bash
 ./build-all.sh buildAndCollect

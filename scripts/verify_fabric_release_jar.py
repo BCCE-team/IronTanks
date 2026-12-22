@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
@@ -18,6 +19,22 @@ class ReleaseJarError(ValueError):
 def check(condition, message):
     if not condition:
         raise ReleaseJarError(message)
+
+
+def check_minecraft_namespace(jar: ZipFile, minecraft: str) -> None:
+    """Check the bytecode rather than trusting a release filename or mod version."""
+    if not minecraft.startswith(('1.20.', '1.21.')):
+        return  # Starting with 26.X, named Minecraft classes are the production namespace.
+    package = 'com/indemnity83/irontanks/'
+    intermediary = re.compile(rb'net/minecraft/class_\d+')
+    named = re.compile(rb'net/minecraft/(?:world|client|core|resources|network|nbt)/')
+    mapped_references = False
+    for member in jar.namelist():
+        if member.startswith(package) and member.endswith('.class'):
+            bytecode = jar.read(member)
+            check(not named.search(bytecode), f'Named Minecraft reference in {member}; use remapJar, not the dev JAR')
+            mapped_references |= bool(intermediary.search(bytecode))
+    check(mapped_references, 'No intermediary Minecraft classes found in Iron Tanks bytecode')
 
 
 def validate(jar_path: Path, version: str, minecraft: str = '26.3') -> int:
@@ -38,6 +55,7 @@ def validate(jar_path: Path, version: str, minecraft: str = '26.3') -> int:
                 check(mod in deps, 'Missing dependency: ' + mod)
             check(isinstance(meta.get('entrypoints', {}).get('main'), list), 'Missing main entrypoint')
             check(isinstance(meta.get('entrypoints', {}).get('client'), list), 'Missing client entrypoint')
+            check_minecraft_namespace(jar, minecraft)
             rr = 'data/irontanks/' + recipe_directory(minecraft) + '/'
             tr = 'data/irontanks/tags/' + item_tag_directory(minecraft) + '/compat/'
             recipes = {Path(p).stem: json.loads(jar.read(p)) for p in entries if p.startswith(rr) and p.endswith('.json')}

@@ -23,7 +23,7 @@
     "java": ">=21",
     "fabricloader": ">=0.19.5",
     "fabric-api": ">=0.141.6",
-    "buildcraftlib": ">=8.0.34",
+    "buildcraftlib": ">=8.0.35",
     "buildcraftcore": "*",
     "buildcraftfactory": "*"
   },

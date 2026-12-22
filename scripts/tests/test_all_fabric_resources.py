@@ -88,10 +88,10 @@ class AllFabricTargets(unittest.TestCase):
                 else:
                     self.assertIn('quad.chunkLayer(ChunkSectionLayer.CUTOUT)',layers)
                     self.assertIn('createGeometryKey',layers)
-                if mc=='26.4':
+                if mc=='26.4.1':
                     self.assertIn('new BlockEntityRendererProvider<>()',client)
-                    self.assertIn('WritableRegistry<BlockEntityRendererProvider<?, ?>>',client)
-                    neo=(self.roots['26.4-neoforge']/'src/main/java/com/indemnity83/irontanks/client/IronTanksClientEvents.java').read_text('utf-8')
+                    self.assertIn('PlatformClientRegistration.renderers().registerBlockEntityRenderer(type, factory)',client)
+                    neo=(self.roots['26.4.1-neoforge']/'src/main/java/com/indemnity83/irontanks/client/IronTanksClientEvents.java').read_text('utf-8')
                     self.assertIn('new BlockEntityRendererProvider<>()',neo)
 
     def test_release_jar_codec_for_every_version(self):
@@ -103,6 +103,7 @@ class AllFabricTargets(unittest.TestCase):
                     meta=json.loads((res/'fabric.mod.json').read_text('utf-8'))
                     meta['version']='test+'+mc+'+fabric'
                     archive.writestr('fabric.mod.json',json.dumps(meta))
+                    archive.writestr('com/indemnity83/irontanks/Test.class', b'Lnet/minecraft/class_1937;')
                     for f in (res/'data/irontanks').rglob('*.json'):
                         archive.write(f,f.relative_to(res).as_posix())
                 self.assertEqual(validate(jar,'test',mc),0)
